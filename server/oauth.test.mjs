@@ -1,17 +1,14 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
-import { generateKeyPairSync, sign as signBytes, verify as verifyBytes } from 'node:crypto'
 import { readAccessForContact } from './access.mjs'
 import { requirePaidAccount } from './billing.mjs'
 import { closeDb, sql } from './db.mjs'
 import {
-  createAppleClientSecret,
   createOauthAccount,
   issueOauthState,
   linkOauthToSignedInAccount,
   readOauthState,
   resolveOauthIdentity,
-  verifyAppleIdToken,
 } from './oauth.mjs'
 import {
   handleGoogleCallbackRequest,
@@ -46,68 +43,6 @@ assert.equal(parsed.nonce, issued.nonce)
 assert.equal(readOauthState(`${issued.token}x`), null)
 assert.equal(readOauthState('tampered.token'), null)
 
-const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
-process.env.MILELEDGER_APPLE_CLIENT_ID = 'com.mileledger.web'
-process.env.MILELEDGER_APPLE_TEAM_ID = 'TEAMID123'
-process.env.MILELEDGER_APPLE_KEY_ID = 'KEYID123'
-process.env.MILELEDGER_APPLE_PRIVATE_KEY = privateKey.export({ type: 'pkcs8', format: 'pem' }).replace(/\n/g, '\\n')
-const appleSecret = createAppleClientSecret(1_700_000_000)
-const [appleHeader, applePayload, appleSignature] = appleSecret.split('.')
-const appleHeaderJson = JSON.parse(Buffer.from(appleHeader, 'base64url').toString('utf8'))
-const applePayloadJson = JSON.parse(Buffer.from(applePayload, 'base64url').toString('utf8'))
-assert.equal(appleHeaderJson.alg, 'ES256')
-assert.equal(appleHeaderJson.kid, 'KEYID123')
-assert.equal(applePayloadJson.iss, 'TEAMID123')
-assert.equal(applePayloadJson.sub, 'com.mileledger.web')
-assert.equal(applePayloadJson.aud, 'https://appleid.apple.com')
-assert.equal(
-  verifyBytes(
-    'sha256',
-    Buffer.from(`${appleHeader}.${applePayload}`),
-    { key: publicKey, dsaEncoding: 'ieee-p1363' },
-    Buffer.from(appleSignature, 'base64url'),
-  ),
-  true,
-)
-
-const appleId = generateKeyPairSync('rsa', { modulusLength: 2048 })
-const appleJwk = appleId.publicKey.export({ format: 'jwk' })
-appleJwk.kid = 'apple-rsa'
-appleJwk.alg = 'RS256'
-appleJwk.use = 'sig'
-const appleMock = createServer((req, res) => {
-  res.setHeader('Content-Type', 'application/json')
-  if (req.url === '/auth/keys') {
-    res.end(JSON.stringify({ keys: [appleJwk] }))
-    return
-  }
-  res.statusCode = 404
-  res.end('{}')
-})
-await new Promise((resolve) => appleMock.listen(0, '127.0.0.1', resolve))
-process.env.APPLE_OAUTH_JWKS_URL = `http://127.0.0.1:${appleMock.address().port}/auth/keys`
-
-const appleToken = (() => {
-  const header = Buffer.from(JSON.stringify({ alg: 'RS256', kid: 'apple-rsa' })).toString('base64url')
-  const body = Buffer.from(
-    JSON.stringify({
-      iss: 'https://appleid.apple.com',
-      aud: 'com.mileledger.web',
-      exp: Math.floor(Date.now() / 1000) + 300,
-      sub: 'apple-sub-1',
-      email: 'apple.user@example.com',
-      email_verified: 'true',
-    }),
-  ).toString('base64url')
-  const data = `${header}.${body}`
-  const signature = signBytes('RSA-SHA256', Buffer.from(data), appleId.privateKey).toString('base64url')
-  return `${data}.${signature}`
-})()
-
-const appleVerified = await verifyAppleIdToken(appleToken)
-assert.equal(appleVerified.sub, 'apple-sub-1')
-assert.equal(appleVerified.email, 'apple.user@example.com')
-
 const existingContact = `oauth-existing-${Date.now()}@example.com`
 const created = await acceptLogin({
   contact: existingContact,
@@ -118,7 +53,6 @@ const created = await acceptLogin({
 assert.equal(created.ok, true)
 await sql('update scan_accounts set google_sub = $1 where contact = $2', ['google-sub-existing', existingContact])
 const existing = await resolveOauthIdentity({
-  provider: 'google',
   sub: 'google-sub-existing',
   email: existingContact,
 })
@@ -134,7 +68,6 @@ const linkAccount = await acceptLogin({
 })
 assert.equal(linkAccount.ok, true)
 const linked = await resolveOauthIdentity({
-  provider: 'google',
   sub: 'google-sub-link',
   email: linkContact,
 })
@@ -145,15 +78,13 @@ assert.equal(unlinked[0].google_sub, null)
 assert.equal(Boolean(unlinked[0].email_verified), false)
 
 const fresh = await resolveOauthIdentity({
-  provider: 'apple',
-  sub: 'apple-sub-new',
+  sub: 'google-sub-new',
   email: `oauth-new-${Date.now()}@example.com`,
 })
 assert.equal(fresh.kind, 'new')
 
 const newEmail = `oauth-complete-${Date.now()}@example.com`
 const completed = await createOauthAccount({
-  provider: 'google',
   sub: 'google-sub-complete',
   email: newEmail,
   role: 'company_driver',
@@ -166,8 +97,7 @@ assert.equal(unpaid.hasActiveAccess, false)
 
 const promoEmail = `oauth-promo-${Date.now()}@example.com`
 const promoAccount = await createOauthAccount({
-  provider: 'apple',
-  sub: 'apple-sub-promo',
+  sub: 'google-sub-promo',
   email: promoEmail,
   role: 'owner_driver',
   promo: 'FREE30',
@@ -212,6 +142,7 @@ await handleGoogleStartRequest(
 assert.equal(start.statusCode, 302)
 assert.match(String(start.headers.location), /accounts\.google\.com\/o\/oauth2\/v2\/auth/)
 assert.match(String(start.headers.location), /scope=openid\+email\+profile/)
+assert.match(String(start.headers.location), /redirect_uri=http%3A%2F%2F127.0.0.1%3A43123%2Fapi%2Fauth%2Fgoogle%2Fcallback/)
 const startCookie = Array.isArray(start.headers['set-cookie'])
   ? start.headers['set-cookie'][0]
   : start.headers['set-cookie']
@@ -394,14 +325,12 @@ assert.equal(stillUnlinked[0].google_sub, null)
 
 const signedInLink = await linkOauthToSignedInAccount({
   contact: linkContact,
-  provider: 'google',
   sub: 'google-sub-explicit',
   email: linkContact,
 })
 assert.equal(signedInLink.ok, true)
 assert.equal(signedInLink.account.google_sub, 'google-sub-explicit')
 const afterLink = await resolveOauthIdentity({
-  provider: 'google',
   sub: 'google-sub-explicit',
   email: 'other-address@example.com',
 })
@@ -414,9 +343,8 @@ await sql(
   [existingContact, linkContact, newEmail, promoEmail, completePayload.contact],
 )
 await new Promise((resolve) => passwordGoogle.close(resolve))
-await new Promise((resolve) => appleMock.close(resolve))
 await new Promise((resolve) => googleMock.close(resolve))
 await new Promise((resolve) => newGoogle.close(resolve))
 await closeDb()
 
-console.log(JSON.stringify({ ok: true, appleSub: appleVerified.sub, unpaid: unpaid.hasActiveAccess }))
+console.log(JSON.stringify({ ok: true, unpaid: unpaid.hasActiveAccess }))

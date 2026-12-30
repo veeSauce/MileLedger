@@ -17,10 +17,27 @@ function stripeBase() {
 
 function requestOrigin(req) {
   const headers = req?.headers
-  const origin = typeof headers?.get === 'function' ? headers.get('origin') : headers?.origin || headers?.Origin
+  const header = (name) =>
+    typeof headers?.get === 'function' ? headers.get(name) || '' : headers?.[name] || headers?.[name.toLowerCase()] || ''
+  const origin = header('origin')
   if (origin && /^https?:\/\//i.test(origin)) return origin.replace(/\/$/, '')
-  const host = typeof headers?.get === 'function' ? headers.get('host') : headers?.host
-  if (host) return `http://${host}`
+  const forwardedHost = String(header('x-forwarded-host') || '')
+    .split(',')[0]
+    .trim()
+  const host = forwardedHost || String(header('host') || '').trim()
+  const forwardedProto = String(header('x-forwarded-proto') || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+  if (host) {
+    const proto =
+      forwardedProto === 'http' || forwardedProto === 'https'
+        ? forwardedProto
+        : /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host)
+          ? 'http'
+          : 'https'
+    return `${proto}://${host}`
+  }
   return 'http://127.0.0.1:43123'
 }
 

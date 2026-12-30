@@ -19,7 +19,7 @@ import {
   OAUTH_UNCONFIGURED_NOTICE,
   promoCodeFromSearch,
 } from '../lib/promo'
-import { AppleIcon, GoogleIcon, QrIcon } from './AuthIcons'
+import { GoogleIcon, QrIcon } from './AuthIcons'
 import { CountUp } from './CountUp'
 import { PromoPass } from './PromoPass'
 import { StoreQrCodes } from './StoreQrCodes'
@@ -83,11 +83,10 @@ export function LoginPage({ onEnter }: LoginPageProps) {
   const [oauthNotice, setOauthNotice] = useState(() => {
     if (oauthStatus === 'unconfigured') return OAUTH_UNCONFIGURED_NOTICE
     if (oauthStatus === 'error') {
-      return new URLSearchParams(window.location.search).get('oauth_error') || 'Google or Apple sign-in failed.'
+      return new URLSearchParams(window.location.search).get('oauth_error') || 'Google sign-in failed.'
     }
     return ''
   })
-  const [oauthProvider, setOauthProvider] = useState('')
   const [oauthEmail, setOauthEmail] = useState('')
   const [oauthRoleError, setOauthRoleError] = useState('')
   const [signupStep, setSignupStep] = useState<1 | 2>(1)
@@ -103,10 +102,9 @@ export function LoginPage({ onEnter }: LoginPageProps) {
     void fetchOauthPending().then((pending) => {
       if (!pending.ok) {
         setMode('login')
-        setOauthNotice(pending.error || 'Start Google or Apple sign-in again.')
+        setOauthNotice(pending.error || 'Start Google sign-in again.')
         return
       }
-      setOauthProvider(pending.provider || '')
       setOauthEmail(pending.email || '')
     })
   }, [mode])
@@ -133,10 +131,10 @@ export function LoginPage({ onEnter }: LoginPageProps) {
     setLoginStep('password')
   }
 
-  async function continueWithProvider(provider: 'google' | 'apple') {
+  async function continueWithGoogle() {
     const providers = await fetchOauthProviders()
-    if ((provider === 'google' && providers.google) || (provider === 'apple' && providers.apple)) {
-      window.location.assign(oauthStartUrl(provider, landingPromo))
+    if (providers.google) {
+      window.location.assign(oauthStartUrl(landingPromo))
       return
     }
     setOauthNotice(OAUTH_UNCONFIGURED_NOTICE)
@@ -417,18 +415,10 @@ export function LoginPage({ onEnter }: LoginPageProps) {
                     <button
                       type="button"
                       className="auth-method-btn"
-                      onClick={() => void continueWithProvider('google')}
+                      onClick={() => void continueWithGoogle()}
                     >
                       <GoogleIcon />
                       Continue with Google
-                    </button>
-                    <button
-                      type="button"
-                      className="auth-method-btn"
-                      onClick={() => void continueWithProvider('apple')}
-                    >
-                      <AppleIcon />
-                      Continue with Apple
                     </button>
                   </div>
                   {oauthNotice && (
@@ -469,7 +459,7 @@ export function LoginPage({ onEnter }: LoginPageProps) {
           {mode === 'oauth-role' && (
             <section className="ledger-card mt-6 p-5 sm:p-6">
               <h2 className="display text-4xl">
-                Choose your MileLedger role to finish signing in with {oauthProvider === 'apple' ? 'Apple' : 'Google'}
+                Choose your MileLedger role to finish signing in with Google
               </h2>
               {oauthEmail && <p className="mt-2 text-[#5d6b7a]">{oauthEmail}</p>}
               <div className="mt-5 grid gap-3">

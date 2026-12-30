@@ -42,7 +42,7 @@ function isPrivateOrLoopback(ip) {
 }
 
 function publishedHost() {
-  return Boolean(String(process.env.CURSOR_APP_ID || '').trim())
+  return Boolean(String(process.env.CURSOR_APP_ID || process.env.VERCEL || '').trim())
 }
 
 function trustForwardedHeaders(peer) {

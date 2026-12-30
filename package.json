@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "start": "node server/index.mjs",
+    "test": "node server/scanDocument.test.mjs && node server/oauth.test.mjs && node server/billing.test.mjs && node server/promo.test.mjs && node server/authRateLimit.test.mjs && node server/dieselPrice.test.mjs && node server/vercelApi.test.mjs && node server/vercelDeploy.test.mjs",
     "test:scan": "node server/scanDocument.test.mjs"
   },
   "dependencies": {

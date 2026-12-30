@@ -30,8 +30,9 @@ coverage
 *.sqlite3
 *.sqlite-journal
 
-# Local overrides
+# Local overrides and Vercel metadata
 *.local
+.vercel
 
 # Editor directories and files
 .vscode/*

@@ -1,7 +1,7 @@
 import type { Role } from '../types'
 
 export const OAUTH_UNCONFIGURED_NOTICE =
-  "Google Sign-In / Apple Sign-In isn't configured yet — please use Phone/Email or a Promo QR code."
+  "Google Sign-In isn't configured yet — please use Phone/Email or a Promo QR code."
 
 export function promoCodeFromSearch(search = window.location.search): string {
   return new URLSearchParams(search).get('promo')?.trim() || ''
@@ -36,8 +36,8 @@ async function readPayload(response: Response): Promise<Record<string, unknown>>
   }
 }
 
-export function oauthStartUrl(provider: 'google' | 'apple', promo = promoCodeFromSearch()): string {
-  const url = new URL(`/api/auth/${provider}/start`, window.location.origin)
+export function oauthStartUrl(promo = promoCodeFromSearch()): string {
+  const url = new URL('/api/auth/google/start', window.location.origin)
   if (promo) url.searchParams.set('promo', promo)
   return url.toString()
 }
@@ -52,7 +52,7 @@ export async function fetchOauthPending(): Promise<{
   try {
     const response = await fetch('/api/auth/oauth/pending', { credentials: 'include' })
     const payload = await readPayload(response)
-    if (!response.ok) return { ok: false, error: String(payload.error || 'Start Google or Apple sign-in again.') }
+    if (!response.ok) return { ok: false, error: String(payload.error || 'Start Google sign-in again.') }
     return {
       ok: true,
       provider: String(payload.provider || ''),
@@ -89,13 +89,13 @@ export async function completeOauthRole(role: Role): Promise<{
   }
 }
 
-export async function fetchOauthProviders(): Promise<{ google: boolean; apple: boolean }> {
+export async function fetchOauthProviders(): Promise<{ google: boolean }> {
   try {
     const response = await fetch('/api/auth/providers', { credentials: 'include' })
     const payload = await readPayload(response)
-    return { google: Boolean(payload.google), apple: Boolean(payload.apple) }
+    return { google: Boolean(payload.google) }
   } catch {
-    return { google: false, apple: false }
+    return { google: false }
   }
 }
 

@@ -1,8 +1,12 @@
 import { readdir, readFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import pg from 'pg'
+import { postgresConnectionConfig } from '../server/pgConfig.mjs'
 
 const url = process.env.DATABASE_URL?.trim() ?? ''
-const files = (await readdir('migrations').catch(() => []))
+const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations')
+const files = (await readdir(migrationsDir).catch(() => []))
   .filter((file) => file.endsWith('.sql'))
   .sort()
 
@@ -11,7 +15,9 @@ if (url === '' || files.length === 0) {
   process.exit(0)
 }
 
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL_UNPOOLED?.trim() || url })
+const client = new pg.Client(
+  postgresConnectionConfig(process.env.DATABASE_URL_UNPOOLED?.trim() || url),
+)
 await client.connect()
 try {
   await client.query("set lock_timeout = '60s'")
@@ -23,7 +29,7 @@ try {
   for (const file of files.filter((name) => !done.has(name))) {
     await client.query('begin')
     try {
-      await client.query(await readFile(`migrations/${file}`, 'utf8'))
+      await client.query(await readFile(join(migrationsDir, file), 'utf8'))
       await client.query('insert into schema_migrations (name) values ($1)', [file])
       await client.query('commit')
       console.log(`migrate: applied ${file}`)

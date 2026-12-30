@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { newAccountId } from './access.mjs'
 import { isValidContact, normalizeContact } from './contact.mjs'
+import { cookieSecureSuffix } from './cookies.mjs'
 import { sql } from './db.mjs'
 import { readXaiApiKey } from './xaiVision.mjs'
 
@@ -42,12 +43,12 @@ export function issueSession(contact) {
   const token = `${Buffer.from(payload).toString('base64url')}.${sign(payload)}`
   return {
     contact: normalized,
-    cookie: `${COOKIE}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${Math.floor(SESSION_MS / 1000)}`,
+    cookie: `${COOKIE}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${Math.floor(SESSION_MS / 1000)}${cookieSecureSuffix()}`,
   }
 }
 
 export function clearSessionCookie() {
-  return `${COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`
+  return `${COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${cookieSecureSuffix()}`
 }
 
 function readCookie(header) {

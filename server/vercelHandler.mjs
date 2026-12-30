@@ -38,10 +38,12 @@ export async function nodeToFetch(handler, request) {
     request.method === 'GET' || request.method === 'HEAD'
       ? Buffer.alloc(0)
       : Buffer.from(await request.arrayBuffer())
+  const headers = headerObject(request.headers)
+  if (!headers.host && url.host) headers.host = url.host
   const req = {
     method: request.method,
     url: `${url.pathname}${url.search}`,
-    headers: headerObject(request.headers),
+    headers,
     socket: {},
     async *[Symbol.asyncIterator]() {
       if (body.length) yield body
