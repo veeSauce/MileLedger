@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { bindTextPopup, bindTextTooltip } from '../lib/escapeHtml'
 import { cityFromAddress, valhallaTruckRoute, verifyAddress, type Coord } from '../lib/geo'
 
 interface TripRouteMapProps {
@@ -98,8 +99,20 @@ export function TripRouteMap({ origin, destination, from, to, route }: TripRoute
         dashArray: path ? undefined : '8 8',
         smoothFactor: 1.2,
       }).addTo(layers)
-      L.marker([start.lat, start.lon], { icon: pinIcon('origin'), title: 'Origin', keyboard: false }).addTo(layers)
-      L.marker([end.lat, end.lon], { icon: pinIcon('destination'), title: 'Destination', keyboard: false }).addTo(layers)
+      const originMarker = L.marker([start.lat, start.lon], {
+        icon: pinIcon('origin'),
+        title: 'Origin',
+        keyboard: false,
+      }).addTo(layers)
+      const destinationMarker = L.marker([end.lat, end.lon], {
+        icon: pinIcon('destination'),
+        title: 'Destination',
+        keyboard: false,
+      }).addTo(layers)
+      bindTextPopup(originMarker, origin)
+      bindTextPopup(destinationMarker, destination)
+      bindTextTooltip(originMarker, origin)
+      bindTextTooltip(destinationMarker, destination)
 
       map.invalidateSize()
       map.fitBounds(L.latLngBounds(latLngs), { padding: [36, 36], maxZoom: 12 })

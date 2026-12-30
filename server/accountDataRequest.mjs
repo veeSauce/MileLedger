@@ -36,6 +36,9 @@ export async function handleAccountDataRequest(req, res) {
     const ledger = await writeLedger(accountId, body?.ledger || body)
     sendJson(res, 200, { ok: true, ledger })
   } catch (error) {
-    sendJson(res, error.status || 400, { ok: false, error: 'Could not save account data.' })
+    sendJson(res, error.status || 400, {
+      ok: false,
+      error: error.status === 413 ? 'Request is too large.' : error.publicMessage || 'Could not save account data.',
+    })
   }
 }

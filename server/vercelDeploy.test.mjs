@@ -68,5 +68,7 @@ assert.equal(vercel.rewrites[0].source, '/api/(.*)')
 assert.match(String(vercel.rewrites[0].destination), /^\/api\/index/)
 assert.equal(vercel.rewrites[1].destination, '/index.html')
 assert.equal(vercel.functions['api/index.js'].includeFiles, 'migrations/**')
+assert.equal(vercel.headers[0].headers.some((header) => header.key === 'Content-Security-Policy'), true)
+assert.equal(vercel.headers[0].headers.some((header) => header.key === 'X-Content-Type-Options'), true)
 
 console.log(JSON.stringify({ ok: true, origin: vercelOrigin }))

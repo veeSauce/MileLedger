@@ -1,12 +1,5 @@
 import { sql } from './db.mjs'
-
-function asObject(value) {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value : null
-}
-
-function asArray(value) {
-  return Array.isArray(value) ? value : []
-}
+import { sanitizeLedger } from './security/sanitize.mjs'
 
 export function emptyLedger() {
   return {
@@ -19,16 +12,7 @@ export function emptyLedger() {
 }
 
 export function normalizeLedger(input) {
-  const source = input && typeof input === 'object' ? input : {}
-  return {
-    profile: asObject(source.profile),
-    costDefaults: asObject(source.costDefaults) || {},
-    fleetDrivers: asArray(source.fleetDrivers)
-      .filter((driver) => driver && typeof driver === 'object' && driver.id && driver.name)
-      .map((driver) => ({ id: String(driver.id), name: String(driver.name) })),
-    selectedDriverId: source.selectedDriverId ? String(source.selectedDriverId) : null,
-    trips: asArray(source.trips).filter((trip) => trip && typeof trip === 'object' && trip.id),
-  }
+  return sanitizeLedger(input)
 }
 
 export async function readLedger(accountId) {

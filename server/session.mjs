@@ -3,6 +3,7 @@ import { newAccountId } from './access.mjs'
 import { isValidContact, normalizeContact } from './contact.mjs'
 import { cookieSecureSuffix } from './cookies.mjs'
 import { sql } from './db.mjs'
+import { sameOriginRequest as csrfSameOriginRequest } from './security/csrf.mjs'
 import { readXaiApiKey } from './xaiVision.mjs'
 
 const COOKIE = 'ml_session'
@@ -169,7 +170,5 @@ export function resetSessions() {
 }
 
 export function sameOriginRequest(req) {
-  const site = String(req.headers?.['sec-fetch-site'] || req.headers?.get?.('sec-fetch-site') || '')
-  if (!site) return true
-  return site === 'same-origin' || site === 'none'
+  return csrfSameOriginRequest(req)
 }

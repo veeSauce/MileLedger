@@ -1,4 +1,5 @@
 import type { Role } from '../types'
+import { apiFetch } from './http'
 
 export const OAUTH_UNCONFIGURED_NOTICE =
   "Google Sign-In isn't configured yet — please use Phone/Email or a Promo QR code."
@@ -50,7 +51,7 @@ export async function fetchOauthPending(): Promise<{
   error?: string
 }> {
   try {
-    const response = await fetch('/api/auth/oauth/pending', { credentials: 'include' })
+    const response = await apiFetch('/api/auth/oauth/pending', { credentials: 'include' })
     const payload = await readPayload(response)
     if (!response.ok) return { ok: false, error: String(payload.error || 'Start Google sign-in again.') }
     return {
@@ -71,7 +72,7 @@ export async function completeOauthRole(role: Role): Promise<{
   role?: Role
 }> {
   try {
-    const response = await fetch('/api/auth/oauth/complete', {
+    const response = await apiFetch('/api/auth/oauth/complete', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -91,7 +92,7 @@ export async function completeOauthRole(role: Role): Promise<{
 
 export async function fetchOauthProviders(): Promise<{ google: boolean }> {
   try {
-    const response = await fetch('/api/auth/providers', { credentials: 'include' })
+    const response = await apiFetch('/api/auth/providers', { credentials: 'include' })
     const payload = await readPayload(response)
     return { google: Boolean(payload.google) }
   } catch {
@@ -101,7 +102,7 @@ export async function fetchOauthProviders(): Promise<{ google: boolean }> {
 
 export async function validatePromoCode(code: string): Promise<{ ok: boolean; code?: string; error?: string }> {
   try {
-    const response = await fetch('/api/promo/validate', {
+    const response = await apiFetch('/api/promo/validate', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -130,7 +131,7 @@ export async function redeemPromoAccount(input: {
   accessExpiresAt?: string | null
 }> {
   try {
-    const response = await fetch('/api/promo/redeem', {
+    const response = await apiFetch('/api/promo/redeem', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },

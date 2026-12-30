@@ -408,12 +408,16 @@ async function dieselPricePayload(method, requestUrl) {
   }
 
   const url = new URL(requestUrl || '/', 'http://127.0.0.1')
-  const date = url.searchParams.get('date') || ''
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+  const date = String(url.searchParams.get('date') || '')
+  if (date.includes('\0') || /[<>]/.test(date) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return { status: 400, payload: { ok: false, error: 'Pass date as YYYY-MM-DD.' } }
   }
 
-  const states = parseStates(url.searchParams.get('states') || '')
+  const rawStates = String(url.searchParams.get('states') || '')
+  if (rawStates.includes('\0') || /[<>]|javascript:|on\w+=/i.test(rawStates) || rawStates.length > 200) {
+    return { status: 400, payload: { ok: false, error: 'Pass states as a comma-separated list of US state codes.' } }
+  }
+  const states = parseStates(rawStates)
   const result = await lookupDieselPrice(date, states)
   return {
     status: 200,
