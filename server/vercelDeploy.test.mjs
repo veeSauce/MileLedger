@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { cookieSecureSuffix } from './cookies.mjs'
 import { requestPublicOrigin, googleStartUrl } from './oauth.mjs'
 import { postgresConnectionConfig, postgresPoolConfig } from './pgConfig.mjs'
@@ -56,5 +59,14 @@ const migrate = spawnSync(process.execPath, ['scripts/migrate.mjs'], {
 })
 assert.equal(migrate.status, 0)
 assert.match(migrate.stdout, /migrate: nothing to do/)
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const apiEntries = readdirSync(join(root, 'api'))
+assert.deepEqual(apiEntries, ['index.js'])
+const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'))
+assert.equal(vercel.rewrites[0].source, '/api/(.*)')
+assert.match(String(vercel.rewrites[0].destination), /^\/api\/index/)
+assert.equal(vercel.rewrites[1].destination, '/index.html')
+assert.equal(vercel.functions['api/index.js'].includeFiles, 'migrations/**')
 
 console.log(JSON.stringify({ ok: true, origin: vercelOrigin }))

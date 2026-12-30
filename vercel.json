@@ -5,12 +5,16 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/api/(.*)",
+      "destination": "/api/index?__ml_path=$1"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ],
   "functions": {
-    "api/**/*.js": {
+    "api/index.js": {
       "includeFiles": "migrations/**",
       "maxDuration": 60
     }

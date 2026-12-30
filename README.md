@@ -52,4 +52,4 @@ Use the free Vercel Hobby plan and a Neon Postgres database.
 4. In the Google Cloud OAuth client, add the authorized redirect URI `https://<your-vercel-host>/api/auth/google/callback`.
 5. Deploy. The first API request applies any pending SQL files in `migrations/`.
 
-Vercel serves `/api/*` as Node.js serverless functions. Other routes rewrite to the Vite SPA `index.html`. Static assets are left unchanged.
+Vercel serves every `/api/*` route through one Node.js serverless function at `api/index.js`. Other routes rewrite to the Vite SPA `index.html`. Static assets are left unchanged.
