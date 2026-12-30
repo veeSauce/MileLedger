@@ -1,4 +1,5 @@
 import { apiFetch } from './http'
+import { formatLocaleDate } from './format'
 
 export interface AccessState {
   id: string | null
@@ -101,5 +102,5 @@ export function formatAccessDate(iso: string | null): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (!Number.isFinite(date.getTime())) return ''
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return formatLocaleDate(date)
 }

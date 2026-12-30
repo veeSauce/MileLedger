@@ -1,19 +1,35 @@
-const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
+import { t } from '../i18n/translate.ts'
+import type { MessageKey } from '../i18n/en.ts'
+
+const MONTH_KEYS: MessageKey[] = [
+  'month.january',
+  'month.february',
+  'month.march',
+  'month.april',
+  'month.may',
+  'month.june',
+  'month.july',
+  'month.august',
+  'month.september',
+  'month.october',
+  'month.november',
+  'month.december',
 ]
 
-const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const SHORT_MONTH_KEYS: MessageKey[] = [
+  'month.jan',
+  'month.feb',
+  'month.mar',
+  'month.apr',
+  'month.mayShort',
+  'month.jun',
+  'month.jul',
+  'month.aug',
+  'month.sep',
+  'month.oct',
+  'month.nov',
+  'month.dec',
+]
 
 function pad(value: number): string {
   return String(value).padStart(2, '0')
@@ -37,7 +53,7 @@ export function currentMonthKey(now = new Date()): string {
 
 export function monthLabel(key: string): string {
   const [year, month] = key.split('-').map(Number)
-  return `${MONTH_NAMES[(month || 1) - 1]} ${year}`
+  return `${t(MONTH_KEYS[(month || 1) - 1] ?? 'month.january')} ${year}`
 }
 
 function validMonthKeys(tripDates: string[]): string[] {
@@ -93,7 +109,7 @@ export function weekEndIso(weekStart: string): string {
 }
 
 function shortMonthDay(date: Date, withYear: boolean): string {
-  const label = `${SHORT_MONTHS[date.getMonth()]} ${date.getDate()}`
+  const label = `${t(SHORT_MONTH_KEYS[date.getMonth()] ?? 'month.jan')} ${date.getDate()}`
   return withYear ? `${label}, ${date.getFullYear()}` : label
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
+import { useLanguage } from '../i18n'
 import { APP_STORE_URL, GOOGLE_PLAY_URL } from '../lib/storeLinks'
 
 function AppleLogo() {
@@ -25,19 +26,21 @@ function GooglePlayLogo() {
 }
 
 function StoreBadge({ store }: { store: 'apple' | 'play' }) {
+  const { t } = useLanguage()
   const apple = store === 'apple'
   return (
     <span className="store-badge">
       {apple ? <AppleLogo /> : <GooglePlayLogo />}
       <span className="store-badge-copy">
-        <span className="store-badge-kicker">{apple ? 'Download on the' : 'GET IT ON'}</span>
-        <span className="store-badge-name">{apple ? 'App Store' : 'Google Play'}</span>
+        <span className="store-badge-kicker">{apple ? t('store.downloadOnThe') : t('store.getItOn')}</span>
+        <span className="store-badge-name">{apple ? t('store.appStore') : t('store.googlePlay')}</span>
       </span>
     </span>
   )
 }
 
 function StoreQrCard({ label, url, store }: { label: string; url: string; store: 'apple' | 'play' }) {
+  const { t } = useLanguage()
   const [svg, setSvg] = useState('')
 
   useEffect(() => {
@@ -61,13 +64,13 @@ function StoreQrCard({ label, url, store }: { label: string; url: string; store:
       href={url}
       target="_blank"
       rel="noreferrer"
-      aria-label={store === 'apple' ? 'Download on the App Store' : 'Get it on Google Play'}
+      aria-label={store === 'apple' ? t('store.ariaAppStore') : t('store.ariaGooglePlay')}
     >
       <StoreBadge store={store} />
       {svg ? (
         <img
           className="store-qr-svg"
-          alt={`${label} QR code`}
+          alt={t('store.qrAlt', { store: label })}
           src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`}
         />
       ) : (
@@ -78,13 +81,14 @@ function StoreQrCard({ label, url, store }: { label: string; url: string; store:
 }
 
 export function StoreQrCodes() {
+  const { t } = useLanguage()
   return (
     <div className="store-qr-block">
       <div className="store-qr-row">
-        <StoreQrCard label="App Store" url={APP_STORE_URL} store="apple" />
-        <StoreQrCard label="Google Play" url={GOOGLE_PLAY_URL} store="play" />
+        <StoreQrCard label={t('store.appStore')} url={APP_STORE_URL} store="apple" />
+        <StoreQrCard label={t('store.googlePlay')} url={GOOGLE_PLAY_URL} store="play" />
       </div>
-      <p className="store-qr-caption">Scan to open MileLedger on mobile · Native apps coming soon</p>
+      <p className="store-qr-caption">{t('store.caption')}</p>
     </div>
   )
 }

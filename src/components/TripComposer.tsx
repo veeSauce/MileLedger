@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CarrierProfile, EquipmentMode, Role, Trip } from '../types'
+import { useLanguage } from '../i18n'
 import { buildExpenses, MILES_PER_DAY, netIncome, totalMiles, tripDays, tripPay } from '../lib/calc'
 import { money, todayIso, tripDayLabel, uid } from '../lib/format'
 import { extractGrossTripPrice, type AddressCandidate } from '../lib/bolParse'
@@ -38,6 +39,7 @@ export function TripComposer({
   onSave,
   onCancelEdit,
 }: TripComposerProps) {
+  const { t, te } = useLanguage()
   const savedDefaults = editingTrip ? null : getCostStageDefaults(accountKey, driverId)
   const [origin, setOrigin] = useState(editingTrip?.origin ?? '')
   const [destination, setDestination] = useState(editingTrip?.destination ?? '')
@@ -332,7 +334,7 @@ export function TripComposer({
 
   const rateConfirmation = role !== 'company_driver'
   const documentKind = rateConfirmation ? 'rate-confirmation' : 'bill-of-lading'
-  const uploadHeading = rateConfirmation ? 'Upload Rate Confirmation' : 'Upload Bill of Lading'
+  const uploadHeading = rateConfirmation ? t('cost.uploadRate') : t('cost.uploadBol')
   const ADDRESS_ERROR = rateConfirmation
     ? 'The From and To addresses could not be determined from this file. Please try again with a clearer rate confirmation.'
     : 'The From and To addresses could not be determined from this file. Please try again with a clearer bill of lading.'
@@ -697,7 +699,7 @@ export function TripComposer({
         <div className="cost-scorecard-stage">
           {editingTrip && (
             <button type="button" className="btn-block btn-ghost" onClick={onCancelEdit}>
-              New Trip
+              {t('cost.newTrip')}
             </button>
           )}
           <TripCostSummary
@@ -728,18 +730,18 @@ export function TripComposer({
           />
           <div className="cost-actions">
             <button type="button" className="btn-block btn-ghost" onClick={() => setCostStage(2)}>
-              Back
+              {t('cost.back')}
             </button>
             {editingTrip && (
               <button type="button" className="btn-block btn-ghost" onClick={() => setCostStage(2)}>
-                Edit Trip
+                {t('cost.editTripBtn')}
               </button>
             )}
             <button type="button" className="btn-block btn-primary" onClick={saveTrip}>
-              {editingTrip ? 'Save Changes' : 'Save Trip'}
+              {editingTrip ? t('cost.saveChanges') : t('cost.saveTrip')}
             </button>
           </div>
-          {status && <p className="text-sm text-[#5d6b7a]">{status}</p>}
+          {status && <p className="text-sm text-[#5d6b7a]">{te(status)}</p>}
         </div>
       )
     }
@@ -749,22 +751,22 @@ export function TripComposer({
       <section className="ledger-card cost-scorecard p-6">
         <div className="text-center">
           <h2 className="display text-4xl">
-            {costStage === 2 ? uploadHeading : editingTrip ? 'Edit trip' : 'Cost'}
+            {costStage === 2 ? uploadHeading : editingTrip ? t('cost.editTrip') : t('cost.heading')}
           </h2>
           {costStage === 1 && (
-            <p className="mt-1 text-base text-[#5d6b7a]">Please enter trip details</p>
+            <p className="mt-1 text-base text-[#5d6b7a]">{t('cost.enterDetails')}</p>
           )}
         </div>
         {editingTrip && (
           <button type="button" className="mt-2 text-sm font-semibold text-[#5d6b7a]" onClick={onCancelEdit}>
-            New Trip
+            {t('cost.newTrip')}
           </button>
         )}
 
         {costStage === 1 && (
           <div className="mt-5 grid gap-4">
             <label className="grid gap-1 text-sm font-semibold">
-              Average MPG
+              {t('cost.avgMpg')}
               <input
                 className="field"
                 inputMode="decimal"
@@ -777,7 +779,7 @@ export function TripComposer({
               />
             </label>
             <label className="grid gap-1 text-sm font-semibold">
-              Equipment Cost ($ / month)
+              {t('cost.equipmentMonth')}
               <input
                 className="field"
                 inputMode="decimal"
@@ -790,7 +792,7 @@ export function TripComposer({
               />
             </label>
             <label className="grid gap-1 text-sm font-semibold">
-              Insurance ($ / month)
+              {t('cost.insuranceMonth')}
               <input
                 className="field"
                 inputMode="decimal"
@@ -803,7 +805,7 @@ export function TripComposer({
               />
             </label>
             <label className="grid gap-1 text-sm font-semibold">
-              ELD ($ / month)
+              {t('cost.eldMonth')}
               <input
                 className="field"
                 inputMode="decimal"
@@ -816,7 +818,7 @@ export function TripComposer({
               />
             </label>
             <label className="grid gap-1 text-sm font-semibold">
-              Dispatch (%)
+              {t('cost.dispatchPct')}
               <input
                 className="field"
                 inputMode="decimal"
@@ -829,7 +831,7 @@ export function TripComposer({
               />
             </label>
             <label className="grid gap-1 text-sm font-semibold">
-              Maintenance ($ / month)
+              {t('cost.maintenanceMonth')}
               <input
                 className="field"
                 inputMode="decimal"
@@ -843,7 +845,7 @@ export function TripComposer({
             </label>
             {fleetOwner && (
               <label className="grid gap-1 text-sm font-semibold">
-                Driver Salary ($/mile)
+                {t('cost.driverSalaryMile')}
                 <input
                   className="field"
                   inputMode="decimal"
@@ -859,7 +861,7 @@ export function TripComposer({
             )}
             <div className="cost-actions">
               <button type="button" className="btn-block btn-ghost" onClick={clearStage1}>
-                Clear
+                {t('cost.clear')}
               </button>
               <button
                 type="button"
@@ -867,7 +869,7 @@ export function TripComposer({
                 disabled={!stage1Complete}
                 onClick={continueFromStage1}
               >
-                Continue
+                {t('cost.continue')}
               </button>
             </div>
           </div>
@@ -877,7 +879,7 @@ export function TripComposer({
           <div className="mt-5 grid gap-4">
             {scanError && (
               <p className="scan-error" role="alert">
-                {scanError}
+                {te(scanError)}
               </p>
             )}
             <input
@@ -885,7 +887,7 @@ export function TripComposer({
               className="field"
               type="file"
               accept={FILE_ACCEPT}
-              aria-label={`${uploadHeading} picture or PDF`}
+              aria-label={t('cost.uploadAria', { heading: uploadHeading })}
               disabled={busy}
               onChange={(event) => {
                 const file = event.target.files?.[0]
@@ -894,23 +896,23 @@ export function TripComposer({
               }}
             />
             <p className="text-sm font-normal text-[#5d6b7a]">
-              Uploaded documents are sent to xAI to read the From and To addresses and the gross trip price.
+              {t('cost.uploadHintRate')}
             </p>
             {(busy || (status && !scanError)) && (
               <div className="rounded-xl bg-[#f6f1e7] p-3 text-sm">
-                <p>{status}</p>
+                <p>{te(status)}</p>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
                   <div className="h-full bg-[#d4920b]" style={{ width: `${Math.round(progress * 100)}%` }} />
                 </div>
               </div>
             )}
             {preview && (
-              <img src={preview} alt="Uploaded rate confirmation preview" className="max-h-56 rounded-xl border border-[#e4d8c4]" />
+              <img src={preview} alt={t('cost.previewRate')} className="max-h-56 rounded-xl border border-[#e4d8c4]" />
             )}
             {showStage2Details && (
               <>
                 <label className="grid gap-1 text-sm font-semibold">
-                  From (Origin)
+                  {t('cost.fromOrigin')}
                   <input
                     className="field"
                     value={origin}
@@ -922,10 +924,10 @@ export function TripComposer({
                       setRouteStates([])
                     }}
                   />
-                  {originCheck && <span className="verified-badge">Verified · {originCheck.normalized}</span>}
+                  {originCheck && <span className="verified-badge">{t('cost.verified', { address: originCheck.normalized })}</span>}
                 </label>
                 <label className="grid gap-1 text-sm font-semibold">
-                  To (Destination)
+                  {t('cost.toDestination')}
                   <input
                     className="field"
                     value={destination}
@@ -937,24 +939,24 @@ export function TripComposer({
                       setRouteStates([])
                     }}
                   />
-                  {destinationCheck && <span className="verified-badge">Verified · {destinationCheck.normalized}</span>}
+                  {destinationCheck && <span className="verified-badge">{t('cost.verified', { address: destinationCheck.normalized })}</span>}
                 </label>
                 {candidates.length > 0 && (
                   <div className="rounded-2xl border border-[#e4d8c4] bg-[#f6f1e7] p-3">
-                    <p className="text-sm font-semibold">Detected addresses</p>
+                    <p className="text-sm font-semibold">{t('cost.detectedAddresses')}</p>
                     <div className="mt-3 grid gap-2">
                       {candidates.map((candidate) => (
                         <div key={candidate.id} className="rounded-xl border border-[#e4d8c4] bg-white p-3">
                           <p className="text-sm font-semibold">{candidate.text}</p>
                           <p className="text-xs uppercase tracking-[0.08em] text-[#5d6b7a]">
-                            {candidate.role === 'excluded' ? `Excluded · ${candidate.header}` : candidate.header || candidate.role}
+                            {candidate.role === 'excluded' ? t('cost.excluded', { header: candidate.header }) : candidate.header || candidate.role}
                           </p>
                           <div className="mt-2 flex flex-wrap gap-2">
                             <button type="button" className="rounded-lg border border-[#e4d8c4] px-3 py-1 text-sm" onClick={() => void chooseCandidate(candidate, 'origin')}>
-                              Use as From
+                              {t('cost.useAsFrom')}
                             </button>
                             <button type="button" className="rounded-lg border border-[#e4d8c4] px-3 py-1 text-sm" onClick={() => void chooseCandidate(candidate, 'destination')}>
-                              Use as To
+                              {t('cost.useAsTo')}
                             </button>
                           </div>
                         </div>
@@ -963,29 +965,29 @@ export function TripComposer({
                   </div>
                 )}
                 <label className="grid gap-1 text-sm font-semibold">
-                  Trip date
+                  {t('cost.tripDate')}
                   <input className="field" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
                 </label>
-                <NumberField label="Loaded miles" value={loadedMiles} onChange={setLoadedMiles} />
+                <NumberField label={t('cost.loadedMiles')} value={loadedMiles} onChange={setLoadedMiles} />
                 <label className="grid gap-1 text-sm font-semibold">
-                  Deadhead miles
+                  {t('cost.deadheadMiles')}
                   <input
                     className="field field-dh"
                     inputMode="decimal"
-                    placeholder="Enter DH miles"
+                    placeholder={t('cost.enterDh')}
                     value={deadheadText}
                     onChange={(event) => updateDeadheadText(event.target.value)}
                   />
                 </label>
-                {distanceNote && <p className="text-sm text-[#5d6b7a]">{distanceNote}</p>}
+                {distanceNote && <p className="text-sm text-[#5d6b7a]">{te(distanceNote)}</p>}
               </>
             )}
             <div className="cost-actions">
               <button type="button" className="btn-block btn-ghost" onClick={() => setCostStage(1)}>
-                Back
+                {t('cost.back')}
               </button>
               <button type="button" className="btn-block btn-ghost" onClick={clearUpload} disabled={busy}>
-                Clear
+                {t('cost.clear')}
               </button>
               <button
                 type="button"
@@ -993,7 +995,7 @@ export function TripComposer({
                 disabled={!stage2Complete || busy}
                 onClick={continueFromStage2}
               >
-                Continue
+                {t('cost.continue')}
               </button>
             </div>
           </div>
@@ -1008,46 +1010,44 @@ export function TripComposer({
     <section className={`ledger-card ${costCard ? 'cost-scorecard p-6' : 'p-5'}`}>
       {costCard ? (
         <div className="text-center">
-          <h2 className="display text-4xl">{editingTrip ? 'Edit trip' : 'Cost'}</h2>
-          <p className="mt-1 text-base text-[#5d6b7a]">Please enter trip details</p>
+          <h2 className="display text-4xl">{editingTrip ? t('cost.editTrip') : t('cost.heading')}</h2>
+          <p className="mt-1 text-base text-[#5d6b7a]">{t('cost.enterDetails')}</p>
         </div>
       ) : (
         <>
-          <h2 className="display text-3xl">{editingTrip ? 'Edit trip' : 'New trip'}</h2>
+          <h2 className="display text-3xl">{editingTrip ? t('cost.editTrip') : t('cost.newTripCompany')}</h2>
           <p className="text-sm text-[#5d6b7a]">
-            {role === 'company_driver'
-              ? 'Upload a bill of lading or shipment photo.'
-              : 'Upload a rate confirmation PDF or photo.'}
+            {role === 'company_driver' ? t('cost.companyUploadHint') : t('cost.ownerUploadHint')}
           </p>
         </>
       )}
       {editingTrip && (
         <button type="button" className="mt-2 text-sm font-semibold text-[#5d6b7a]" onClick={onCancelEdit}>
-          New Trip
+          {t('cost.newTrip')}
         </button>
       )}
 
       {costCard && (
         <div className="mt-5 grid gap-4">
           <label className="grid gap-1 text-sm font-semibold">
-            Equipment Type
+            {t('cost.equipmentType')}
             <select
               className="field"
               value={equipmentMode}
               onChange={(event) => setEquipmentMode(event.target.value as EquipmentMode)}
             >
-              <option value="new">New Truck</option>
-              <option value="used">Used Truck</option>
-              <option value="skip">Skip</option>
+              <option value="new">{t('cost.newTruck')}</option>
+              <option value="used">{t('cost.usedTruck')}</option>
+              <option value="skip">{t('cost.skip')}</option>
             </select>
           </label>
-          <NumberField label="Insurance" value={monthlyInsurance} onChange={setMonthlyInsurance} />
-          <p className="-mt-3 text-sm text-[#5d6b7a]">Cost of insurance per month</p>
-          <NumberField label="ELD" value={monthlyEld} onChange={setMonthlyEld} />
-          <p className="-mt-3 text-sm text-[#5d6b7a]">ELD cost per month</p>
+          <NumberField label={t('cost.insurance')} value={monthlyInsurance} onChange={setMonthlyInsurance} />
+          <p className="-mt-3 text-sm text-[#5d6b7a]">{t('cost.insuranceMonthHint')}</p>
+          <NumberField label={t('cost.eld')} value={monthlyEld} onChange={setMonthlyEld} />
+          <p className="-mt-3 text-sm text-[#5d6b7a]">{t('cost.eldMonthHint')}</p>
           {!detailsOpen && (
             <button type="button" className="btn-block btn-primary w-full" onClick={() => setDetailsOpen(true)}>
-              Next
+              {t('cost.next')}
             </button>
           )}
         </div>
@@ -1056,7 +1056,7 @@ export function TripComposer({
       {detailsOpen && (
       <>
       <label className="mt-4 grid gap-1 text-sm font-semibold">
-        {role === 'company_driver' ? 'Upload Bill of Lading' : 'Upload Rate Confirmation'}
+        {role === 'company_driver' ? t('cost.uploadBol') : t('cost.uploadRate')}
         <input
           ref={fileInputRef}
           className="field"
@@ -1070,21 +1070,19 @@ export function TripComposer({
           }}
         />
         <span className="font-normal text-[#5d6b7a]">
-          {role === 'company_driver'
-            ? 'Uploaded documents are sent to xAI to read the From and To addresses.'
-            : 'Uploaded documents are sent to xAI to read the From and To addresses and the gross trip price.'}
+          {role === 'company_driver' ? t('cost.uploadHintBol') : t('cost.uploadHintRate')}
         </span>
       </label>
 
       {scanError && (
         <p className="scan-error mt-3" role="alert">
-          {scanError}
+          {te(scanError)}
         </p>
       )}
 
       {(busy || status) && (
         <div className="mt-3 rounded-xl bg-[#f6f1e7] p-3 text-sm">
-          <p>{status}</p>
+          <p>{te(status)}</p>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
             <div className="h-full bg-[#d4920b]" style={{ width: `${Math.round(progress * 100)}%` }} />
           </div>
@@ -1094,14 +1092,14 @@ export function TripComposer({
       {preview && (
         <img
           src={preview}
-          alt={role === 'company_driver' ? 'Uploaded bill of lading preview' : 'Uploaded rate confirmation preview'}
+          alt={role === 'company_driver' ? t('cost.previewBol') : t('cost.previewRate')}
           className="mt-3 max-h-56 rounded-xl border border-[#e4d8c4]"
         />
       )}
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1 text-sm font-semibold">
-          From (Origin)
+          {t('cost.fromOrigin')}
           <input
             className="field"
             value={origin}
@@ -1111,10 +1109,10 @@ export function TripComposer({
               setRouteStates([])
             }}
           />
-          {originCheck && <span className="verified-badge">Verified · {originCheck.normalized}</span>}
+          {originCheck && <span className="verified-badge">{t('cost.verified', { address: originCheck.normalized })}</span>}
         </label>
         <label className="grid gap-1 text-sm font-semibold">
-          To (Destination)
+          {t('cost.toDestination')}
           <input
             className="field"
             value={destination}
@@ -1124,45 +1122,45 @@ export function TripComposer({
               setRouteStates([])
             }}
           />
-          {destinationCheck && <span className="verified-badge">Verified · {destinationCheck.normalized}</span>}
+          {destinationCheck && <span className="verified-badge">{t('cost.verified', { address: destinationCheck.normalized })}</span>}
         </label>
         <label className="grid gap-1 text-sm font-semibold">
-          Trip date
+          {t('cost.tripDate')}
           <input className="field" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
         </label>
         <NumberField
-          label="Loaded miles"
+          label={t('cost.loadedMiles')}
           value={loadedMiles}
           onChange={(value) => {
             loadedMilesManualRef.current = true
             setLoadedMiles(value)
           }}
         />
-        <NumberField label="Deadhead miles" value={deadheadMiles} onChange={setDeadheadMiles} />
+        <NumberField label={t('cost.deadheadMiles')} value={deadheadMiles} onChange={setDeadheadMiles} />
       </div>
       {candidates.length > 0 && (
         <div className="mt-4 rounded-2xl border border-[#e4d8c4] bg-[#f6f1e7] p-3">
-          <p className="text-sm font-semibold">Detected addresses</p>
+          <p className="text-sm font-semibold">{t('cost.detectedAddresses')}</p>
           <p className="text-sm text-[#5d6b7a]">
             {candidates.length > 2
-              ? 'More than two addresses were found. Pick the correct From and To if the scanner chose the wrong stop.'
+              ? t('cost.moreThanTwo')
               : role === 'company_driver'
-                ? 'Review the addresses found on this bill of lading.'
-                : 'Review the addresses found on this rate confirmation.'}
+                ? t('cost.reviewBol')
+                : t('cost.reviewRate')}
           </p>
           <div className="mt-3 grid gap-2">
             {candidates.map((candidate) => (
               <div key={candidate.id} className="rounded-xl border border-[#e4d8c4] bg-white p-3">
                 <p className="text-sm font-semibold">{candidate.text}</p>
                 <p className="text-xs uppercase tracking-[0.08em] text-[#5d6b7a]">
-                  {candidate.role === 'excluded' ? `Excluded · ${candidate.header}` : candidate.header || candidate.role}
+                  {candidate.role === 'excluded' ? t('cost.excluded', { header: candidate.header }) : candidate.header || candidate.role}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button type="button" className="rounded-lg border border-[#e4d8c4] px-3 py-1 text-sm" onClick={() => void chooseCandidate(candidate, 'origin')}>
-                    Use as From
+                    {t('cost.useAsFrom')}
                   </button>
                   <button type="button" className="rounded-lg border border-[#e4d8c4] px-3 py-1 text-sm" onClick={() => void chooseCandidate(candidate, 'destination')}>
-                    Use as To
+                    {t('cost.useAsTo')}
                   </button>
                 </div>
               </div>
@@ -1170,17 +1168,15 @@ export function TripComposer({
           </div>
         </div>
       )}
-      {distanceNote && <p className="mt-2 text-sm text-[#5d6b7a]">{distanceNote}</p>}
-      <p className="mt-2 text-sm text-[#5d6b7a]">
-        From and To are checked with an OpenStreetMap address lookup, then loaded miles use a truck-friendly Valhalla OSM route for a US commercial semi. If that lookup times out, MileLedger falls back to its freight lane table.
-      </p>
-      <p className="mt-2 text-sm font-semibold">Total miles = loaded + deadhead = {milesTotal}</p>
+      {distanceNote && <p className="mt-2 text-sm text-[#5d6b7a]">{te(distanceNote)}</p>}
+      <p className="mt-2 text-sm text-[#5d6b7a]">{t('cost.lookupHint')}</p>
+      <p className="mt-2 text-sm font-semibold">{t('cost.totalMilesEq', { miles: milesTotal })}</p>
 
       {role === 'company_driver' && (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <NumberField label="Pay rate ($/mile)" value={payRate} onChange={setPayRate} step="0.01" />
+          <NumberField label={t('cost.payRate')} value={payRate} onChange={setPayRate} step="0.01" />
           <div className="rounded-2xl bg-[#ecfdf5] p-4">
-            <p className="text-sm">Trip pay</p>
+            <p className="text-sm">{t('cost.tripPay')}</p>
             <p className="net-figure display text-4xl">{money(pay)}</p>
           </div>
         </div>
@@ -1188,34 +1184,48 @@ export function TripComposer({
 
       {owner && (
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <NumberField label="Gross trip price" value={gross} onChange={setGross} blankZero />
-          <NumberField label="Tolls" value={tolls} onChange={setTolls} />
-          {tollNote && <p className="sm:col-span-2 text-sm text-[#5d6b7a]">{tollNote}</p>}
-          {!costCard && <NumberField label="Monthly insurance" value={monthlyInsurance} onChange={setMonthlyInsurance} />}
+          <NumberField label={t('cost.grossTripPrice')} value={gross} onChange={setGross} blankZero />
+          <NumberField label={t('cost.tolls')} value={tolls} onChange={setTolls} />
+          {tollNote && <p className="sm:col-span-2 text-sm text-[#5d6b7a]">{te(tollNote)}</p>}
+          {!costCard && <NumberField label={t('cost.monthlyInsurance')} value={monthlyInsurance} onChange={setMonthlyInsurance} />}
           <p className="sm:col-span-2 text-sm text-[#5d6b7a]">
-            Trip Days {tripDayLabel(operatingDays)} at {MILES_PER_DAY} mi/day. Trip days = total miles / 700, rounded up.
-            Insurance {money(monthlyInsurance)} / 30 × {operatingDays} = {money(expenses.insurancePerTrip)} this trip.
+            {t('cost.tripDaysExplain', {
+              days: tripDayLabel(operatingDays),
+              mpd: MILES_PER_DAY,
+              monthly: money(monthlyInsurance),
+              daysCount: operatingDays,
+              share: money(expenses.insurancePerTrip),
+            })}
           </p>
-          <NumberField label="Avg MPG" value={avgMpg} onChange={setAvgMpg} step="0.1" />
+          <NumberField label={t('cost.avgMpgShort')} value={avgMpg} onChange={setAvgMpg} step="0.1" />
           <NumberField
-            label="Diesel $/gal"
+            label={t('cost.dieselGal')}
             value={fuelPrice}
             onChange={setFuelPrice}
             step="0.01"
             accessory={<DieselPriceInfo />}
           />
           <p className="sm:col-span-2 text-sm text-[#5d6b7a]">
-            Diesel = {milesTotal} miles / {avgMpg || 0} MPG × {money(fuelPrice)} = {money(expenses.dieselCost)}
+            {t('cost.dieselMath', {
+              miles: milesTotal,
+              mpg: avgMpg || 0,
+              price: money(fuelPrice),
+              cost: money(expenses.dieselCost),
+            })}
             {dieselSource ? ` · ${dieselSource}` : ''}
           </p>
-          <NumberField label="Dispatch %" value={dispatchPercent} onChange={setDispatchPercent} />
-          <p className="self-end text-sm">Dispatch amount: {money(expenses.dispatchAmount)}</p>
-          {!costCard && <NumberField label="ELD ($ / month)" value={monthlyEld} onChange={setMonthlyEld} />}
+          <NumberField label={t('cost.dispatchPercent')} value={dispatchPercent} onChange={setDispatchPercent} />
+          <p className="self-end text-sm">{t('cost.dispatchAmount', { amount: money(expenses.dispatchAmount) })}</p>
+          {!costCard && <NumberField label={t('cost.eldMonth')} value={monthlyEld} onChange={setMonthlyEld} />}
           <p className="sm:col-span-2 text-sm text-[#5d6b7a]">
-            ELD {money(monthlyEld)} / 30 × {operatingDays} = {money(expenses.eldFee)} this trip.
+            {t('cost.eldMath', {
+              monthly: money(monthlyEld),
+              days: operatingDays,
+              share: money(expenses.eldFee),
+            })}
           </p>
           <div className="sm:col-span-2 rounded-2xl border border-[#e4d8c4] p-4">
-            <p className="font-semibold">Equipment cost</p>
+            <p className="font-semibold">{t('cost.equipmentCost')}</p>
             {!costCard && (
               <div className="mt-2 flex flex-wrap gap-2">
                 {(['skip', 'new', 'used'] as EquipmentMode[]).map((mode) => (
@@ -1225,34 +1235,46 @@ export function TripComposer({
                     className={`chip ${equipmentMode === mode ? 'chip-active' : ''}`}
                     onClick={() => setEquipmentMode(mode)}
                   >
-                    {mode === 'skip' ? 'Skip' : mode === 'new' ? 'New truck' : 'Used truck'}
+                    {mode === 'skip' ? t('cost.skip') : mode === 'new' ? t('cost.newTruckChip') : t('cost.usedTruckChip')}
                   </button>
                 ))}
               </div>
             )}
             {equipmentMode === 'new' && (
-              <p className="mt-2 text-sm">New truck: $0.30 / mile × {milesTotal} = {money(expenses.equipmentCost)}</p>
+              <p className="mt-2 text-sm">{t('cost.newTruckMath', { miles: milesTotal, cost: money(expenses.equipmentCost) })}</p>
             )}
             {equipmentMode === 'used' && (
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <NumberField label="Purchase price" value={usedTruckPrice} onChange={setUsedTruckPrice} />
-                <NumberField label="Monthly payment" value={usedTruckMonthly} onChange={setUsedTruckMonthly} />
+                <NumberField label={t('cost.purchasePrice')} value={usedTruckPrice} onChange={setUsedTruckPrice} />
+                <NumberField label={t('cost.monthlyPayment')} value={usedTruckMonthly} onChange={setUsedTruckMonthly} />
                 <p className="sm:col-span-2 text-sm text-[#5d6b7a]">
-                  Used truck {money(usedTruckPrice)} purchase · {money(usedTruckMonthly)} / 30 × {operatingDays} ={' '}
-                  {money(expenses.equipmentCost)} this trip.
+                  {t('cost.usedTruckMath', {
+                    price: money(usedTruckPrice),
+                    monthly: money(usedTruckMonthly),
+                    days: operatingDays,
+                    cost: money(expenses.equipmentCost),
+                  })}
                 </p>
               </div>
             )}
-            {equipmentMode === 'skip' && <p className="mt-2 text-sm text-[#5d6b7a]">Equipment cost skipped for this trip.</p>}
+            {equipmentMode === 'skip' && <p className="mt-2 text-sm text-[#5d6b7a]">{t('cost.equipmentSkipped')}</p>}
           </div>
           <div className="sm:col-span-2 rounded-2xl bg-[#ecfdf5] p-4">
-            <p className="text-sm">Net income</p>
+            <p className="text-sm">{t('cost.netIncome')}</p>
             <p className="net-figure display text-5xl">{money(net)}</p>
             <p className="text-sm text-[#5d6b7a]">
-              Trip Days {tripDayLabel(operatingDays)} at {MILES_PER_DAY} mi/day. Gross {money(gross)} − insurance{' '}
-              {money(expenses.insurancePerTrip)} − ELD {money(expenses.eldFee)} − equipment {money(expenses.equipmentCost)} −
-              maintenance {money(expenses.maintenancePerTrip ?? 0)} − diesel {money(expenses.dieselCost)} − tolls{' '}
-              {money(expenses.tolls)} − dispatch {money(expenses.dispatchAmount)}
+              {t('cost.netBreakdown', {
+                days: tripDayLabel(operatingDays),
+                mpd: MILES_PER_DAY,
+                gross: money(gross),
+                insurance: money(expenses.insurancePerTrip),
+                eld: money(expenses.eldFee),
+                equipment: money(expenses.equipmentCost),
+                maintenance: money(expenses.maintenancePerTrip ?? 0),
+                diesel: money(expenses.dieselCost),
+                tolls: money(expenses.tolls),
+                dispatch: money(expenses.dispatchAmount),
+              })}
             </p>
           </div>
         </div>
@@ -1260,17 +1282,17 @@ export function TripComposer({
 
       {rawText && (
         <details className="mt-4 text-sm">
-          <summary>OCR text</summary>
+          <summary>{t('cost.ocrText')}</summary>
           <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded-xl bg-[#f6f1e7] p-3">{rawText}</pre>
         </details>
       )}
 
       <div className="company-driver-actions">
         <button type="button" className="btn-block btn-ghost" onClick={clearCompanyDriver} disabled={busy}>
-          Clear
+          {t('cost.clear')}
         </button>
         <button type="button" className="btn-block btn-primary" onClick={saveTrip}>
-          {editingTrip ? 'Save Changes' : 'Save Trip'}
+          {editingTrip ? t('cost.saveChanges') : t('cost.saveTrip')}
         </button>
       </div>
       </>

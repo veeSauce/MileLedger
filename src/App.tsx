@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import type { UserAccount } from './types'
+import { AppBanner } from './components/AppBanner'
 import { Dashboard } from './components/Dashboard'
 import { LoginPage } from './components/LoginPage'
 import { Paywall } from './components/Paywall'
+import { useLanguage } from './i18n'
 import { hydrateAccountLedger } from './lib/accountData'
 import { fetchAccess, verifyCheckout, type AccessState } from './lib/billing'
 import { promoCodeFromSearch, redeemPromoForSession } from './lib/promo'
@@ -41,6 +43,7 @@ function clearCheckoutParams() {
 }
 
 export default function App() {
+  const { t, te } = useLanguage()
   const initial = readInitialSession()
   const [user, setUser] = useState<UserAccount | null>(initial.user)
   const [access, setAccess] = useState<AccessState | null>(null)
@@ -96,14 +99,14 @@ export default function App() {
     void (async () => {
       const checkout = checkoutParams()
       if (checkout.status === 'canceled') {
-        setPaywallNotice('Checkout was canceled. You can pay $10 when you are ready.')
+        setPaywallNotice('paywall.checkoutCanceled')
         clearCheckoutParams()
       }
       if (checkout.status === 'success' && checkout.sessionId) {
         const verified = await verifyCheckout(checkout.sessionId)
         if (!cancelled) {
           if (verified.ok) setAccess(verified)
-          else setPaywallNotice(verified.error || 'Could not verify that payment.')
+          else setPaywallNotice(verified.error || 'error.stripeVerify')
           clearCheckoutParams()
         }
       }
@@ -117,7 +120,7 @@ export default function App() {
       if (current) {
         setAccess(current)
         if (!current.demo && !current.hasActiveAccess && !current.paidAt && !promo) {
-          setPaywallNotice('Your MileLedger account is ready. Pay $10 for 30 days of access.')
+          setPaywallNotice('paywall.accountReady')
         }
       }
       else if (user.demo) {
@@ -187,17 +190,30 @@ export default function App() {
   if (!accessReady) {
     return (
       <div className="paywall-shell">
-        <p className="text-sm text-[#5d6b7a]">Checking MileLedger access…</p>
+        <AppBanner />
+        <div className="paywall-shell-body">
+          <p className="text-sm text-[#5d6b7a]">{t('auth.checkingAccess')}</p>
+        </div>
       </div>
     )
   }
   if (!user.demo && !access?.hasActiveAccess) {
-    return <Paywall user={user} access={access} notice={paywallNotice} onLogout={logout} />
+    return (
+      <Paywall
+        user={user}
+        access={access}
+        notice={te(paywallNotice)}
+        onLogout={logout}
+      />
+    )
   }
   if (!ledgerReady) {
     return (
       <div className="paywall-shell">
-        <p className="text-sm text-[#5d6b7a]">Loading your saved trips and defaults…</p>
+        <AppBanner />
+        <div className="paywall-shell-body">
+          <p className="text-sm text-[#5d6b7a]">{t('auth.loadingLedger')}</p>
+        </div>
       </div>
     )
   }

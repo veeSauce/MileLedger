@@ -1,4 +1,6 @@
+import { t } from '../i18n/translate'
 import { apiFetch } from './http'
+import { formatLocaleDate } from './format'
 
 export interface AdminUserRow {
   id: string | null
@@ -109,12 +111,12 @@ export function formatAdminDate(iso: string | null): string {
   if (!iso) return '—'
   const date = new Date(iso)
   if (!Number.isFinite(date.getTime())) return '—'
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return formatLocaleDate(date)
 }
 
 export function roleLabel(role: string | null): string {
-  if (role === 'company_driver') return 'Company Driver'
-  if (role === 'owner_driver') return 'Owner-Driver'
-  if (role === 'fleet_owner') return 'Fleet Owner / Owner-Operator'
-  return 'Unassigned'
+  if (role === 'company_driver') return t('role.companyDriver')
+  if (role === 'owner_driver') return t('role.ownerDriver')
+  if (role === 'fleet_owner') return t('role.fleetOwnerOperator')
+  return t('role.unassigned')
 }

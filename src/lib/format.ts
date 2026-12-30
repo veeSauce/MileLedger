@@ -1,3 +1,27 @@
+import type { MessageKey } from '../i18n/en.ts'
+import { localeFor } from '../i18n/lang'
+import { t } from '../i18n/translate'
+
+const SHORT_MONTH_KEYS: MessageKey[] = [
+  'month.jan',
+  'month.feb',
+  'month.mar',
+  'month.apr',
+  'month.mayShort',
+  'month.jun',
+  'month.jul',
+  'month.aug',
+  'month.sep',
+  'month.oct',
+  'month.nov',
+  'month.dec',
+]
+
+export function formatLocaleDate(date: Date): string {
+  if (!Number.isFinite(date.getTime())) return ''
+  return `${t(SHORT_MONTH_KEYS[date.getMonth()] ?? 'month.jan')} ${date.getDate()}, ${date.getFullYear()}`
+}
+
 export function money(value: number): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
@@ -8,18 +32,19 @@ export function money(value: number): string {
 
 export function tripDayLabel(days: number): string {
   const count = Number.isFinite(days) ? Math.max(0, Math.round(days)) : 0
-  return `${count} ${count === 1 ? 'day' : 'days'}`
+  return t(count === 1 ? 'format.day' : 'format.days', { count })
 }
 
 export function miles(value: number): string {
-  return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(
-    Number.isFinite(value) ? value : 0,
-  )} mi`
+  return t('format.miles', {
+    value: new Intl.NumberFormat(localeFor(), { maximumFractionDigits: 0 }).format(
+      Number.isFinite(value) ? value : 0,
+    ),
+  })
 }
 
 export function shortDate(iso: string): string {
-  const date = new Date(`${iso}T12:00:00`)
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return formatLocaleDate(new Date(`${iso}T12:00:00`))
 }
 
 export function todayIso(): string {

@@ -1,17 +1,18 @@
 import { useId, useState } from 'react'
-
-const TIP = 'EIA 50 state national average'
+import { useLanguage } from '../i18n'
 
 export function DieselPriceInfo() {
+  const { t } = useLanguage()
   const tipId = useId()
   const [open, setOpen] = useState(false)
+  const tip = t('diesel.tip')
 
   return (
     <span className="diesel-info">
       <button
         type="button"
         className="diesel-info-btn"
-        aria-label={TIP}
+        aria-label={tip}
         aria-describedby={open ? tipId : undefined}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -24,7 +25,7 @@ export function DieselPriceInfo() {
       </button>
       {open && (
         <span className="diesel-info-tip" id={tipId} role="tooltip">
-          {TIP}
+          {tip}
         </span>
       )}
     </span>

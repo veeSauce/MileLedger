@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { Role, UserAccount } from '../types'
+import { useLanguage } from '../i18n'
 import { money } from '../lib/format'
 import { buildExpenses, defaultProfile, expenseTotal, netIncome } from '../lib/calc'
 import { isValidContact } from '../lib/contact'
@@ -21,6 +22,7 @@ import {
 } from '../lib/promo'
 import { GoogleIcon, QrIcon } from './AuthIcons'
 import { CountUp } from './CountUp'
+import { LanguagePicker } from './LanguagePicker'
 import { PromoPass } from './PromoPass'
 import { StoreQrCodes } from './StoreQrCodes'
 
@@ -56,21 +58,20 @@ const SAMPLE_TRIP = {
   netEarned: SAMPLE_NET,
 }
 
-function formatMiles(value: number) {
-  return `${Math.round(value)} mi`
-}
-
-function formatGallons(value: number) {
-  return `${Math.round(value)} gal`
-}
-
-const SIGNUP_ROLES: Array<{ role: Role; title: string; detail: string }> = [
-  { role: 'company_driver', title: 'Driver', detail: 'Company Driver, paid per mile' },
-  { role: 'owner_driver', title: 'Owner-Driver', detail: 'Run one truck and keep the trip net' },
-  { role: 'fleet_owner', title: 'Owner-Operator', detail: 'Fleet Owner with truck and driver tags' },
+const SIGNUP_ROLES: Array<{
+  role: Role
+  title: 'auth.roleDriver' | 'auth.roleOwnerDriver' | 'auth.roleOwnerOperator'
+  detail: 'auth.roleDriverDetail' | 'auth.roleOwnerDriverDetail' | 'auth.roleOwnerOperatorDetail'
+}> = [
+  { role: 'company_driver', title: 'auth.roleDriver', detail: 'auth.roleDriverDetail' },
+  { role: 'owner_driver', title: 'auth.roleOwnerDriver', detail: 'auth.roleOwnerDriverDetail' },
+  { role: 'fleet_owner', title: 'auth.roleOwnerOperator', detail: 'auth.roleOwnerOperatorDetail' },
 ]
 
 export function LoginPage({ onEnter }: LoginPageProps) {
+  const { t, te } = useLanguage()
+  const formatMiles = (value: number) => t('format.miles', { value: Math.round(value) })
+  const formatGallons = (value: number) => t('format.gallons', { value: Math.round(value) })
   const landingPromo = promoCodeFromSearch()
   const oauthStatus = new URLSearchParams(window.location.search).get('oauth')
   const [mode, setMode] = useState<AuthMode>(
@@ -246,8 +247,11 @@ export function LoginPage({ onEnter }: LoginPageProps) {
     <div className="auth-shell">
       <aside className="auth-hero">
         <header className="auth-hero-ribbon">
-          <p className="auth-hero-name">MileLedger</p>
-          <p className="auth-hero-tagline">Freight Ledger - Know Every Mile</p>
+          <div className="auth-hero-ribbon-copy">
+            <p className="auth-hero-name">MileLedger</p>
+            <p className="auth-hero-tagline">{t('home.tagline')}</p>
+          </div>
+          <LanguagePicker />
         </header>
         <div className="auth-hero-body">
         <div
@@ -261,27 +265,24 @@ export function LoginPage({ onEnter }: LoginPageProps) {
         />
         <div className="auth-hero-content">
           <div className="auth-hero-lead">
-            <h1 className="auth-hero-headline">Track Your Earnings Easily</h1>
-            <p className="net-equation">
-              <span className="net-figure">Net Earned</span>
-              {' = Gross − (Fuel + Tolls + Insurance + Dispatch + ELD + Truck)'}
-            </p>
+            <h1 className="auth-hero-headline">{t('home.headline')}</h1>
+            <p className="net-equation">{t('home.netEquation')}</p>
           </div>
 
-          <section className="trip-summary" aria-label="Trip summary">
+          <section className="trip-summary" aria-label={t('home.ariaTripSummary')}>
             <div>
-              <p className="trip-summary-kicker">Trip Summary</p>
+              <p className="trip-summary-kicker">{t('home.tripSummary')}</p>
               <p className="trip-summary-lane">{SAMPLE_TRIP.lane}</p>
             </div>
             <dl className="trip-summary-metrics mt-4 grid grid-cols-2 gap-3">
               <div>
-                <dt>Distance</dt>
+                <dt>{t('home.distance')}</dt>
                 <dd>
                   <CountUp value={SAMPLE_TRIP.distance} format={formatMiles} />
                 </dd>
               </div>
               <div>
-                <dt>Fuel</dt>
+                <dt>{t('home.fuel')}</dt>
                 <dd>
                   <CountUp value={SAMPLE_TRIP.fuel} format={money} />
                   <span className="trip-summary-sub">
@@ -290,49 +291,49 @@ export function LoginPage({ onEnter }: LoginPageProps) {
                 </dd>
               </div>
               <div>
-                <dt>Tolls</dt>
+                <dt>{t('home.tolls')}</dt>
                 <dd>
                   <CountUp value={SAMPLE_TRIP.tolls} format={money} />
                 </dd>
               </div>
               <div>
-                <dt>Insurance</dt>
+                <dt>{t('home.insurance')}</dt>
                 <dd>
                   <CountUp value={SAMPLE_TRIP.insurance} format={money} />
                 </dd>
               </div>
             </dl>
             <div className="trip-summary-net-block">
-              <p className="trip-summary-net-label">Net Earned</p>
+              <p className="trip-summary-net-label">{t('home.netEarned')}</p>
               <p className="net-figure trip-summary-net">
                 <CountUp value={SAMPLE_TRIP.netEarned} format={money} />
               </p>
               <p className="trip-summary-math">
-                Gross <CountUp value={SAMPLE_TRIP.gross} format={money} /> − Trip Cost{' '}
+                {t('home.gross')} <CountUp value={SAMPLE_TRIP.gross} format={money} /> − {t('home.tripCost')}{' '}
                 <CountUp value={SAMPLE_TRIP.tripCost} format={money} />
               </p>
             </div>
             <dl className="trip-summary-metrics grid grid-cols-2 gap-3">
               <div>
-                <dt>Dispatch</dt>
+                <dt>{t('home.dispatch')}</dt>
                 <dd>
                   <CountUp value={SAMPLE_TRIP.dispatch} format={money} />
                 </dd>
               </div>
               <div>
-                <dt>ELD</dt>
+                <dt>{t('home.eld')}</dt>
                 <dd>
                   <CountUp value={SAMPLE_TRIP.eld} format={money} />
                 </dd>
               </div>
               <div>
-                <dt>Truck Payment</dt>
+                <dt>{t('home.truckPayment')}</dt>
                 <dd>
                   <CountUp value={SAMPLE_TRIP.truckPayment} format={money} />
                 </dd>
               </div>
               <div>
-                <dt>Trip Cost</dt>
+                <dt>{t('home.tripCost')}</dt>
                 <dd>
                   <CountUp value={SAMPLE_TRIP.tripCost} format={money} />
                 </dd>
@@ -352,7 +353,7 @@ export function LoginPage({ onEnter }: LoginPageProps) {
               aria-pressed={mode === 'signup'}
               onClick={openSignup}
             >
-              Sign Up
+              {t('auth.signUp')}
             </button>
             <div className="auth-login-group">
               <button
@@ -361,7 +362,7 @@ export function LoginPage({ onEnter }: LoginPageProps) {
                 aria-pressed={mode === 'login'}
                 onClick={openLogin}
               >
-                Login
+                {t('auth.login')}
               </button>
             </div>
           </div>
@@ -370,7 +371,7 @@ export function LoginPage({ onEnter }: LoginPageProps) {
 
           {mode === 'login' && (
             <section className="ledger-card mt-6 p-5 sm:p-6">
-              <h2 className="display text-4xl">What&apos;s your phone number or email?</h2>
+              <h2 className="display text-4xl">{t('auth.phoneOrEmailHeading')}</h2>
               <form
                 className="mt-5 grid gap-4"
                 onSubmit={(event) => {
@@ -380,37 +381,37 @@ export function LoginPage({ onEnter }: LoginPageProps) {
                 }}
               >
                 <label className="grid gap-1 text-sm font-semibold">
-                  Phone number or email
+                  {t('auth.phoneOrEmail')}
                   <input
                     className="field"
                     value={loginContact}
                     onChange={(event) => setLoginContact(event.target.value)}
-                    placeholder="Enter phone number or email"
+                    placeholder={t('auth.phoneOrEmailPlaceholder')}
                     autoComplete="username"
                   />
                 </label>
                 {loginStep === 'password' && (
                   <label className="grid gap-1 text-sm font-semibold">
-                    Password
+                    {t('auth.password')}
                     <input
                       className="field"
                       type="password"
                       value={loginPassword}
                       onChange={(event) => setLoginPassword(event.target.value)}
-                      placeholder="Password"
+                      placeholder={t('auth.password')}
                       autoComplete="current-password"
                       autoFocus
                     />
                   </label>
                 )}
-                {loginError && <p className="text-sm text-red-700">{loginError}</p>}
+                {loginError && <p className="text-sm text-red-700">{te(loginError)}</p>}
                 <button type="submit" className="btn-block btn-primary w-full">
-                  Continue
+                  {t('auth.continue')}
                 </button>
               </form>
               {loginStep === 'contact' && (
                 <>
-                  <p className="auth-divider">— or —</p>
+                  <p className="auth-divider">{t('auth.or')}</p>
                   <div className="grid gap-3">
                     <button
                       type="button"
@@ -418,18 +419,18 @@ export function LoginPage({ onEnter }: LoginPageProps) {
                       onClick={() => void continueWithGoogle()}
                     >
                       <GoogleIcon />
-                      Continue with Google
+                      {t('auth.continueGoogle')}
                     </button>
                   </div>
                   {oauthNotice && (
                     <p className="mt-3 text-sm text-[#5d6b7a]" role="status">
-                      {oauthNotice}
+                      {te(oauthNotice)}
                     </p>
                   )}
-                  <p className="auth-divider">— or —</p>
+                  <p className="auth-divider">{t('auth.or')}</p>
                   <button type="button" className="auth-method-btn" onClick={openPromo}>
                     <QrIcon />
-                    Log in with QR code
+                    {t('auth.loginQr')}
                   </button>
                 </>
               )}
@@ -443,13 +444,13 @@ export function LoginPage({ onEnter }: LoginPageProps) {
                   >
                     <p className="display text-2xl">
                       {demo.role === 'company_driver'
-                        ? 'Driver'
+                        ? t('auth.roleDriver')
                         : demo.role === 'owner_driver'
-                          ? 'Owner-Driver'
-                          : 'Owner-Operator'}
+                          ? t('auth.roleOwnerDriver')
+                          : t('auth.roleOwnerOperator')}
                     </p>
                     <p className="text-sm text-[#5d6b7a]">{demo.contact}</p>
-                    <p className="mt-1 text-sm">Quick demo login</p>
+                    <p className="mt-1 text-sm">{t('auth.quickDemo')}</p>
                   </button>
                 ))}
               </div>
@@ -459,7 +460,7 @@ export function LoginPage({ onEnter }: LoginPageProps) {
           {mode === 'oauth-role' && (
             <section className="ledger-card mt-6 p-5 sm:p-6">
               <h2 className="display text-4xl">
-                Choose your MileLedger role to finish signing in with Google
+                {t('auth.chooseGoogleRole')}
               </h2>
               {oauthEmail && <p className="mt-2 text-[#5d6b7a]">{oauthEmail}</p>}
               <div className="mt-5 grid gap-3">
@@ -470,14 +471,14 @@ export function LoginPage({ onEnter }: LoginPageProps) {
                     className="rounded-2xl border border-[#e4d8c4] bg-white p-4 text-left"
                     onClick={() => void finishOauthRole(option.role)}
                   >
-                    <p className="display text-3xl">{option.title}</p>
-                    <p className="mt-1 text-sm text-[#5d6b7a]">{option.detail}</p>
+                    <p className="display text-3xl">{t(option.title)}</p>
+                    <p className="mt-1 text-sm text-[#5d6b7a]">{t(option.detail)}</p>
                   </button>
                 ))}
               </div>
               {oauthRoleError && (
                 <p className="mt-3 text-sm text-red-700" role="alert">
-                  {oauthRoleError}
+                  {te(oauthRoleError)}
                 </p>
               )}
             </section>
@@ -498,8 +499,8 @@ export function LoginPage({ onEnter }: LoginPageProps) {
             <section className="ledger-card mt-6 p-5 sm:p-6">
               {signupStep === 1 || !signupRole ? (
                 <>
-                  <h2 className="signup-heading">Sign Up</h2>
-                  <p className="mt-2 text-lg font-semibold">Are you a Driver, an Owner-Driver, or an Owner-Operator?</p>
+                  <h2 className="signup-heading">{t('auth.signUp')}</h2>
+                  <p className="mt-2 text-lg font-semibold">{t('auth.roleQuestion')}</p>
                   <div className="mt-5 grid gap-3">
                     {SIGNUP_ROLES.map((option) => (
                       <button
@@ -508,47 +509,45 @@ export function LoginPage({ onEnter }: LoginPageProps) {
                         className="rounded-2xl border border-[#e4d8c4] bg-white p-4 text-left"
                         onClick={() => chooseSignupRole(option.role)}
                       >
-                        <p className="display text-3xl">{option.title}</p>
-                        <p className="mt-1 text-sm text-[#5d6b7a]">{option.detail}</p>
+                        <p className="display text-3xl">{t(option.title)}</p>
+                        <p className="mt-1 text-sm text-[#5d6b7a]">{t(option.detail)}</p>
                       </button>
                     ))}
                   </div>
                 </>
               ) : (
                 <>
-                  <h2 className="signup-heading">Sign Up</h2>
-                  <p className="mt-3 text-[#5d6b7a]">
-                    $10.00 for 30 days of MileLedger access. Enter your email or phone and a password to continue.
-                  </p>
+                  <h2 className="signup-heading">{t('auth.signUp')}</h2>
+                  <p className="mt-3 text-[#5d6b7a]">{t('auth.signupPrice')}</p>
                   <form className="mt-5 grid gap-4" onSubmit={(event) => void handleSignup(event)}>
                     <label className="grid gap-1 text-sm font-semibold">
-                      Email / Phone
+                      {t('auth.emailPhone')}
                       <input
                         className="field"
                         value={signupContact}
                         onChange={(event) => setSignupContact(event.target.value)}
-                        placeholder="you@company.com or 312-555-0148"
+                        placeholder={t('auth.emailPhonePlaceholder')}
                         autoComplete="username"
                       />
                     </label>
                     <label className="grid gap-1 text-sm font-semibold">
-                      Password
+                      {t('auth.password')}
                       <input
                         className="field"
                         type="password"
                         value={signupPassword}
                         onChange={(event) => setSignupPassword(event.target.value)}
-                        placeholder="Create a password"
+                        placeholder={t('auth.createPassword')}
                         autoComplete="new-password"
                       />
                     </label>
-                    {signupError && <p className="text-sm text-red-700">{signupError}</p>}
+                    {signupError && <p className="text-sm text-red-700">{te(signupError)}</p>}
                     <div className="grid gap-3 sm:grid-cols-2">
                       <button type="button" className="btn-block btn-ghost w-full" onClick={() => setSignupStep(1)}>
-                        Back
+                        {t('auth.back')}
                       </button>
                       <button type="submit" className="btn-block btn-amber w-full">
-                        Create account
+                        {t('auth.createAccount')}
                       </button>
                     </div>
                   </form>

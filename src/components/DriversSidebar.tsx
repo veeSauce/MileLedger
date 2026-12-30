@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { FleetDriver } from '../types'
+import { useLanguage } from '../i18n'
 import { miles, money } from '../lib/format'
 
 interface DriversSidebarProps {
@@ -23,6 +24,7 @@ export function DriversSidebar({
   onAdd,
   onRemove,
 }: DriversSidebarProps) {
+  const { t } = useLanguage()
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null)
@@ -37,15 +39,15 @@ export function DriversSidebar({
   }
 
   return (
-    <aside className="drivers-sidebar ledger-card" aria-label="Drivers">
-      <section className="fleet-net-card" aria-label="Fleet Net Income">
-        <p className="fleet-net-kicker">Fleet Net Income</p>
+    <aside className="drivers-sidebar ledger-card" aria-label={t('fleet.ariaDrivers')}>
+      <section className="fleet-net-card" aria-label={t('fleet.ariaNet')}>
+        <p className="fleet-net-kicker">{t('fleet.netIncome')}</p>
         <p className="net-figure display text-4xl">{money(fleetNet)}</p>
         <p className="fleet-net-meta">
-          {miles(fleetMiles)} · {fleetTrips} {fleetTrips === 1 ? 'trip' : 'trips'}
+          {miles(fleetMiles)} · {fleetTrips} {fleetTrips === 1 ? t('fleet.trip') : t('fleet.trips')}
         </p>
       </section>
-      <h2 className="display mt-4 text-3xl leading-none">Drivers</h2>
+      <h2 className="display mt-4 text-3xl leading-none">{t('fleet.drivers')}</h2>
       <div className="mt-4 grid gap-2">
         {drivers.map((driver) => {
           const active = driver.id === selectedId
@@ -62,16 +64,16 @@ export function DriversSidebar({
               <button
                 type="button"
                 className="driver-row-remove"
-                aria-label={`Remove ${driver.name}`}
+                aria-label={t('fleet.removeAria', { name: driver.name })}
                 onClick={() => setPendingRemoveId(driver.id)}
               >
-                Remove
+                {t('fleet.remove')}
               </button>
             </div>
           )
         })}
         {drivers.length === 0 && (
-          <p className="text-sm text-[#5d6b7a]">Add a driver to start logging trips.</p>
+          <p className="text-sm text-[#5d6b7a]">{t('fleet.addToStart')}</p>
         )}
       </div>
       {adding ? (
@@ -83,7 +85,7 @@ export function DriversSidebar({
           }}
         >
           <label className="grid gap-1 text-sm font-semibold">
-            Driver name
+            {t('fleet.driverName')}
             <input
               className="field"
               value={name}
@@ -93,7 +95,7 @@ export function DriversSidebar({
           </label>
           <div className="flex gap-2">
             <button type="submit" className="rounded-lg bg-[#0f1c2e] px-3 py-2 text-sm font-semibold text-[#fff8ea]">
-              Add
+              {t('fleet.add')}
             </button>
             <button
               type="button"
@@ -103,13 +105,13 @@ export function DriversSidebar({
                 setName('')
               }}
             >
-              Cancel
+              {t('history.cancel')}
             </button>
           </div>
         </form>
       ) : (
         <button type="button" className="drivers-add mt-4" onClick={() => setAdding(true)}>
-          + Add Driver
+          {t('fleet.addDriver')}
         </button>
       )}
       {pendingDriver && (
@@ -121,11 +123,11 @@ export function DriversSidebar({
             aria-labelledby="driver-delete-confirm-title"
           >
             <p id="driver-delete-confirm-title" className="text-lg font-semibold">
-              Are you sure you want to delete?
+              {t('history.deleteConfirm')}
             </p>
             <div className="delete-confirm-actions">
               <button type="button" className="btn-block btn-ghost" onClick={() => setPendingRemoveId(null)}>
-                Cancel
+                {t('history.cancel')}
               </button>
               <button
                 type="button"
@@ -135,7 +137,7 @@ export function DriversSidebar({
                   setPendingRemoveId(null)
                 }}
               >
-                Delete
+                {t('history.delete')}
               </button>
             </div>
           </div>
