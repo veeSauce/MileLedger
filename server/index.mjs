@@ -2,24 +2,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { handleAccountDataRequest } from './accountDataRequest.mjs'
-import { handleAuthRequest } from './authRequest.mjs'
-import {
-  handleCreateCheckoutRequest,
-  handleMeRequest,
-  handleVerifySessionRequest,
-} from './billingRequest.mjs'
-import { handleDieselPriceRequest } from './dieselPrice.mjs'
-import {
-  handleGoogleCallbackRequest,
-  handleGoogleStartRequest,
-  handleOauthCompleteRequest,
-  handleOauthPendingRequest,
-  handleOauthProvidersRequest,
-} from './oauthRequest.mjs'
-import { handlePromoRedeemRequest, handlePromoValidateRequest } from './promoRequest.mjs'
-import { handleScanRequest } from './scanDocument.mjs'
-import { handleSessionRequest } from './sessionRequest.mjs'
+import { handleApiRequest } from './apiRouter.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const dist = join(root, 'dist')
@@ -46,82 +29,26 @@ function safeFile(urlPath) {
 }
 
 const server = createServer((req, res) => {
-  const path = req.url?.split('?')[0] || '/'
-  if (path === '/api/scan-document') {
-    void handleScanRequest(req, res)
-    return
-  }
-  if (path === '/api/session') {
-    void handleSessionRequest(req, res)
-    return
-  }
-  if (path === '/api/auth/signup') {
-    void handleAuthRequest(req, res, true)
-    return
-  }
-  if (path === '/api/auth/login') {
-    void handleAuthRequest(req, res, false)
-    return
-  }
-  if (path === '/api/auth/me') {
-    void handleMeRequest(req, res)
-    return
-  }
-  if (path === '/api/billing/create-checkout-session') {
-    void handleCreateCheckoutRequest(req, res)
-    return
-  }
-  if (path === '/api/billing/verify-session') {
-    void handleVerifySessionRequest(req, res)
-    return
-  }
-  if (path === '/api/diesel-price') {
-    void handleDieselPriceRequest(req, res)
-    return
-  }
-  if (path === '/api/auth/providers') {
-    void handleOauthProvidersRequest(req, res)
-    return
-  }
-  if (path === '/api/auth/google/start') {
-    void handleGoogleStartRequest(req, res)
-    return
-  }
-  if (path === '/api/auth/google/callback') {
-    void handleGoogleCallbackRequest(req, res)
-    return
-  }
-  if (path === '/api/auth/oauth/pending') {
-    void handleOauthPendingRequest(req, res)
-    return
-  }
-  if (path === '/api/auth/oauth/complete') {
-    void handleOauthCompleteRequest(req, res)
-    return
-  }
-  if (path === '/api/promo/validate') {
-    void handlePromoValidateRequest(req, res)
-    return
-  }
-  if (path === '/api/promo/redeem') {
-    void handlePromoRedeemRequest(req, res)
-    return
-  }
-  if (path === '/api/account/data') {
-    void handleAccountDataRequest(req, res)
-    return
-  }
-
-  const file = safeFile(path)
-  const chosen = file && existsSync(file) && statSync(file).isFile() ? file : join(dist, 'index.html')
-  if (!existsSync(chosen)) {
-    res.statusCode = 404
-    res.end('Not found')
-    return
-  }
-  res.statusCode = 200
-  res.setHeader('Content-Type', TYPES[extname(chosen)] || 'application/octet-stream')
-  createReadStream(chosen).pipe(res)
+  void handleApiRequest(req, res).then((handled) => {
+    if (handled) return
+    const path = req.url?.split('?')[0] || '/'
+    const file = safeFile(path)
+    const chosen = file && existsSync(file) && statSync(file).isFile() ? file : join(dist, 'index.html')
+    if (!existsSync(chosen)) {
+      res.statusCode = 404
+      res.end('Not found')
+      return
+    }
+    res.statusCode = 200
+    res.setHeader('Content-Type', TYPES[extname(chosen)] || 'application/octet-stream')
+    createReadStream(chosen).pipe(res)
+  }).catch((error) => {
+    console.error(error)
+    if (!res.headersSent) {
+      res.statusCode = 500
+      res.end('Internal Server Error')
+    }
+  })
 })
 
 server.listen(port, '0.0.0.0', () => {
