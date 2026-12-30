@@ -1,0 +1,198 @@
+import { useEffect, useLayoutEffect, useState } from 'react'
+import type { UserAccount } from './types'
+import { Dashboard } from './components/Dashboard'
+import { LoginPage } from './components/LoginPage'
+import { Paywall } from './components/Paywall'
+import { hydrateAccountLedger } from './lib/accountData'
+import { fetchAccess, verifyCheckout, type AccessState } from './lib/billing'
+import { closeScanSession, openScanSession } from './lib/scanSession'
+import { createUser, ensureDemoUsers, findUser, getSession, getUsers, setSession } from './lib/storage'
+
+function jumpToTop() {
+  const html = document.documentElement
+  const previous = html.style.scrollBehavior
+  html.style.scrollBehavior = 'auto'
+  window.scrollTo(0, 0)
+  html.style.scrollBehavior = previous
+}
+
+function readInitialSession(): { user: UserAccount | null } {
+  ensureDemoUsers()
+  const session = getSession()
+  if (!session) return { user: null }
+  const found = getUsers().find((account) => account.id === session.userId) ?? null
+  return { user: found }
+}
+
+function checkoutParams() {
+  const params = new URLSearchParams(window.location.search)
+  return {
+    status: params.get('checkout'),
+    sessionId: params.get('session_id'),
+  }
+}
+
+function clearCheckoutParams() {
+  const url = new URL(window.location.href)
+  url.searchParams.delete('checkout')
+  url.searchParams.delete('session_id')
+  window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
+}
+
+export default function App() {
+  const initial = readInitialSession()
+  const [user, setUser] = useState<UserAccount | null>(initial.user)
+  const [access, setAccess] = useState<AccessState | null>(null)
+  const [accessReady, setAccessReady] = useState(!initial.user)
+  const [paywallNotice, setPaywallNotice] = useState('')
+  const [ledgerReady, setLedgerReady] = useState(!initial.user)
+
+  useEffect(() => {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+  }, [])
+
+  useEffect(() => {
+    if (user) return
+    const oauth = new URLSearchParams(window.location.search).get('oauth')
+    if (oauth === 'role') return
+    let cancelled = false
+    void fetchAccess().then(async (current) => {
+      if (cancelled || !current?.contact) return
+      const existing = findUser(current.contact)
+      if (existing) {
+        enter(existing)
+        return
+      }
+      const nextRole =
+        current.role === 'company_driver' || current.role === 'owner_driver' || current.role === 'fleet_owner'
+          ? current.role
+          : 'owner_driver'
+      const created = await createUser({
+        contact: current.contact,
+        password: crypto.randomUUID(),
+        role: nextRole,
+      })
+      if (!cancelled) enter(created)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [user])
+
+  useEffect(() => {
+    if (!user?.demo) return
+    void openScanSession({ contact: user.contact, demo: true })
+  }, [user])
+
+  useEffect(() => {
+    if (!user) {
+      setAccess(null)
+      setAccessReady(true)
+      return
+    }
+    let cancelled = false
+    setAccessReady(false)
+    void (async () => {
+      const checkout = checkoutParams()
+      if (checkout.status === 'canceled') {
+        setPaywallNotice('Checkout was canceled. You can pay $10 when you are ready.')
+        clearCheckoutParams()
+      }
+      if (checkout.status === 'success' && checkout.sessionId) {
+        const verified = await verifyCheckout(checkout.sessionId)
+        if (!cancelled) {
+          if (verified.ok) setAccess(verified)
+          else setPaywallNotice(verified.error || 'Could not verify that payment.')
+          clearCheckoutParams()
+        }
+      }
+      const current = await fetchAccess()
+      if (cancelled) return
+      if (current) {
+        setAccess(current)
+        if (!current.demo && !current.hasActiveAccess && !current.paidAt) {
+          setPaywallNotice('Your MileLedger account is ready. Pay $10 for 30 days of access.')
+        }
+      }
+      else if (user.demo) {
+        setAccess({
+          id: user.id,
+          contact: user.contact,
+          hasActiveAccess: true,
+          paidAt: null,
+          accessExpiresAt: null,
+          demo: true,
+        })
+      }
+      setAccessReady(true)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [user])
+
+  useEffect(() => {
+    if (!user || !accessReady) {
+      setLedgerReady(!user)
+      return
+    }
+    if (!user.demo && !access?.hasActiveAccess) {
+      setLedgerReady(true)
+      return
+    }
+    let cancelled = false
+    setLedgerReady(false)
+    void hydrateAccountLedger(user, user.role).finally(() => {
+      if (!cancelled) setLedgerReady(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [user, access, accessReady])
+
+  useLayoutEffect(() => {
+    jumpToTop()
+  }, [user])
+
+  function enter(nextUser: UserAccount) {
+    jumpToTop()
+    setUser(nextUser)
+    setSession({ userId: nextUser.id, role: nextUser.role })
+    setPaywallNotice('')
+    const url = new URL(window.location.href)
+    url.searchParams.delete('promo')
+    url.searchParams.delete('oauth')
+    url.searchParams.delete('oauth_error')
+    url.searchParams.delete('provider')
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
+  }
+
+  function logout() {
+    void closeScanSession()
+    setUser(null)
+    setAccess(null)
+    setSession(null)
+    setPaywallNotice('')
+    jumpToTop()
+  }
+
+  if (!user) return <LoginPage onEnter={enter} />
+  if (!accessReady) {
+    return (
+      <div className="paywall-shell">
+        <p className="text-sm text-[#5d6b7a]">Checking MileLedger access…</p>
+      </div>
+    )
+  }
+  if (!user.demo && !access?.hasActiveAccess) {
+    return <Paywall user={user} access={access} notice={paywallNotice} onLogout={logout} />
+  }
+  if (!ledgerReady) {
+    return (
+      <div className="paywall-shell">
+        <p className="text-sm text-[#5d6b7a]">Loading your saved trips and defaults…</p>
+      </div>
+    )
+  }
+  return <Dashboard user={user} role={user.role} access={access} onLogout={logout} />
+}

@@ -1,0 +1,100 @@
+import { readdir, readFile } from 'node:fs/promises'
+import { PGlite } from '@electric-sql/pglite'
+import pg from 'pg'
+
+const cache = globalThis
+
+async function startLocal() {
+  const db = new PGlite(process.env.NODE_ENV === 'production' ? undefined : '.pglite')
+  try {
+    await db.exec('create table if not exists schema_migrations (name text primary key)')
+    const done = new Set((await db.query('select name from schema_migrations')).rows.map((row) => row.name))
+    const files = (await readdir('migrations').catch(() => [])).filter((file) => file.endsWith('.sql')).sort()
+    for (const file of files.filter((name) => !done.has(name))) {
+      const migration = await readFile(`migrations/${file}`, 'utf8')
+      await db.transaction(async (tx) => {
+        await tx.exec(migration)
+        await tx.query('insert into schema_migrations (name) values ($1)', [file])
+      })
+    }
+    return db
+  } catch (error) {
+    await db.close().catch(() => undefined)
+    throw error
+  }
+}
+
+async function applyMigrations(query, exec) {
+  await query('create table if not exists schema_migrations (name text primary key)')
+  const done = new Set((await query('select name from schema_migrations')).rows.map((row) => row.name))
+  const files = (await readdir('migrations').catch(() => [])).filter((file) => file.endsWith('.sql')).sort()
+  for (const file of files.filter((name) => !done.has(name))) {
+    const migration = await readFile(`migrations/${file}`, 'utf8')
+    await exec(migration)
+    await query('insert into schema_migrations (name) values ($1)', [file])
+  }
+}
+
+async function ensurePostgresSchema(pool) {
+  cache.dbSchema ??= (async () => {
+    const client = await pool.connect()
+    try {
+      await client.query("set lock_timeout = '60s'")
+      await client.query('select pg_advisory_lock(7272741)')
+      await applyMigrations(
+        (text, params = []) => client.query(text, params),
+        async (migration) => {
+          await client.query('begin')
+          try {
+            await client.query(migration)
+            await client.query('commit')
+          } catch (error) {
+            await client.query('rollback')
+            throw error
+          }
+        },
+      )
+    } finally {
+      await client.query('select pg_advisory_unlock(7272741)').catch(() => undefined)
+      client.release()
+    }
+  })().catch((error) => {
+    cache.dbSchema = undefined
+    throw error
+  })
+  await cache.dbSchema
+}
+
+export async function sql(text, params = []) {
+  const databaseUrl = process.env.DATABASE_URL?.trim() ?? ''
+  if (databaseUrl !== '') {
+    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 })
+    await ensurePostgresSchema(cache.dbPool)
+    return (await cache.dbPool.query(text, params)).rows
+  }
+  const published = (process.env.CURSOR_APP_ID?.trim() ?? '') !== ''
+  const building =
+    process.env.npm_lifecycle_event === 'build' || process.env.NEXT_PHASE === 'phase-production-build'
+  if (published && !building) {
+    throw new Error('DATABASE_URL is not set: declare the database in cursor-app.json and publish again')
+  }
+  cache.dbLocal ??= startLocal().catch((error) => {
+    cache.dbLocal = undefined
+    throw error
+  })
+  return (await (await cache.dbLocal).query(text, params)).rows
+}
+
+export async function closeDb() {
+  if (cache.dbPool) {
+    const pool = cache.dbPool
+    cache.dbPool = undefined
+    await pool.end()
+  }
+  if (cache.dbLocal) {
+    const pending = cache.dbLocal
+    cache.dbLocal = undefined
+    const db = await pending.catch(() => null)
+    await db?.close?.()
+  }
+}
