@@ -7,8 +7,6 @@ import {
 } from './billingRequest.mjs'
 import { handleDieselPriceRequest } from './dieselPrice.mjs'
 import {
-  handleAppleCallbackRequest,
-  handleAppleStartRequest,
   handleGoogleCallbackRequest,
   handleGoogleStartRequest,
   handleOauthCompleteRequest,
@@ -64,14 +62,6 @@ function attach(server) {
     }
     if (path === '/api/auth/google/callback') {
       void handleGoogleCallbackRequest(req, res)
-      return
-    }
-    if (path === '/api/auth/apple/start') {
-      void handleAppleStartRequest(req, res)
-      return
-    }
-    if (path === '/api/auth/apple/callback') {
-      void handleAppleCallbackRequest(req, res)
       return
     }
     if (path === '/api/auth/oauth/pending') {

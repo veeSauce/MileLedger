@@ -89,11 +89,6 @@ export async function getAccountByGoogleSub(sub) {
   return readAccount('google_sub', sub)
 }
 
-export async function getAccountByAppleSub(sub) {
-  if (!sub) return null
-  return readAccount('apple_sub', sub)
-}
-
 export async function readAccessForContact(contact) {
   const normalized = normalizeContact(contact)
   if (isDemoContact(normalized)) return accessPayload(null, normalized)

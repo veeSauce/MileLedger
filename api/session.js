@@ -1,4 +1,7 @@
 import { handleSessionRequest, sessionResponse } from '../server/sessionRequest.mjs'
+import { rawBodyConfig } from '../server/vercelHandler.mjs'
+
+export const config = rawBodyConfig
 
 export async function POST(request) {
   return sessionResponse(request)
