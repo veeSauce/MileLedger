@@ -1,0 +1,283 @@
+import { createHash } from 'node:crypto'
+import { MAX_FILE_BYTES, SIZE_ERROR, validateUpload } from './fileGuards.mjs'
+import { downscaleImage, readPdf } from './preprocess.mjs'
+import {
+  clientKey,
+  getInflight,
+  readCached,
+  setInflight,
+  takeRateSlot,
+  writeCached,
+} from './scanCache.mjs'
+import { requirePaidAccount } from './billing.mjs'
+import { cookieHeader, readSession, sameOriginRequest } from './session.mjs'
+import { ADDRESS_ERROR, extractWithGrok, readXaiApiKey } from './xaiVision.mjs'
+
+const RATE_ERROR = 'Too many scans. Please wait a few minutes and try again.'
+
+function send(res, status, payload) {
+  const body = JSON.stringify(payload)
+  res.statusCode = status
+  res.setHeader('Content-Type', 'application/json; charset=utf-8')
+  res.setHeader('Cache-Control', 'no-store')
+  res.end(body)
+}
+
+async function readBody(req) {
+  if (Buffer.isBuffer(req.body)) return req.body
+  if (typeof req.body === 'string') return Buffer.from(req.body)
+  const declared = Number(req.headers['content-length'] || 0)
+  if (declared > MAX_FILE_BYTES) {
+    throw Object.assign(new Error(SIZE_ERROR), { status: 413 })
+  }
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+    size += buffer.length
+    if (size > MAX_FILE_BYTES) {
+      throw Object.assign(new Error(SIZE_ERROR), { status: 413 })
+    }
+    chunks.push(buffer)
+  }
+  return Buffer.concat(chunks)
+}
+
+function filenameFrom(req) {
+  const raw = String(req.headers['x-file-name'] || '')
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
+
+async function prepareDocument(buffer, kind, mime, extractedText = '') {
+  if (kind === 'pdf') return readPdf(buffer)
+  const image = await downscaleImage(buffer, mime)
+  return { mode: 'image', ...image, text: extractedText || '' }
+}
+
+function documentKindFrom(req) {
+  const raw = String(req.headers?.['x-document-kind'] || req.headers?.get?.('x-document-kind') || '')
+    .trim()
+    .toLowerCase()
+  if (raw === 'rate-confirmation' || raw === 'bill-of-lading') return raw
+  return ''
+}
+
+function documentTextFrom(req) {
+  const raw = String(req.headers?.['x-document-text'] || req.headers?.get?.('x-document-text') || '')
+  if (!raw) return ''
+  try {
+    return decodeURIComponent(raw).slice(0, 12000)
+  } catch {
+    return raw.slice(0, 12000)
+  }
+}
+
+async function scanBuffer(req, buffer, session) {
+  const checked = validateUpload({
+    buffer,
+    filename: filenameFrom(req),
+    mime: req.headers['content-type'],
+  })
+  if (!checked.ok) {
+    return { status: checked.status, payload: { ok: false, error: checked.error, apiCalled: false } }
+  }
+
+  let prepared
+  try {
+    prepared = await prepareDocument(buffer, checked.kind, checked.mime, documentTextFrom(req))
+  } catch (error) {
+    return {
+      status: error.status || 400,
+      payload: { ok: false, error: error.message || 'That file could not be read.', apiCalled: false },
+    }
+  }
+
+  const apiKey = readXaiApiKey()
+  if (!apiKey) {
+    return { status: 200, payload: { ok: false, fallback: true, apiCalled: false } }
+  }
+
+  const hash = createHash('sha256').update(buffer).digest('hex')
+  const cached = readCached(hash)
+  if (cached) return { status: 200, payload: { ...cached, cached: true, apiCalled: false } }
+
+  const pending = getInflight(hash)
+  if (pending) {
+    const shared = await pending
+    return { status: shared.status, payload: { ...shared.payload, cached: true, apiCalled: false } }
+  }
+
+  if (!takeRateSlot(session.contact || clientKey(req))) {
+    return { status: 429, payload: { ok: false, error: RATE_ERROR, apiCalled: false } }
+  }
+
+  const work = (async () => {
+    try {
+      const extracted = await extractWithGrok({
+        apiKey,
+        text: prepared.text || (prepared.mode === 'text' ? prepared.text : ''),
+        image: prepared.mode === 'image' ? prepared : null,
+        documentKind: documentKindFrom(req),
+      })
+      const payload = {
+        ok: true,
+        fromAddress: extracted.fromAddress,
+        toAddress: extracted.toAddress,
+        origin: extracted.origin,
+        destination: extracted.destination,
+        documentDate: extracted.documentDate,
+        grossTripPrice: extracted.grossTripPrice,
+        confidence: extracted.confidence,
+        isShippingDoc: extracted.isShippingDoc,
+        source: 'vision',
+        apiCalled: true,
+      }
+      writeCached(hash, payload)
+      return { status: 200, payload }
+    } catch (error) {
+      if (error?.fallback) {
+        return { status: 200, payload: { ok: false, fallback: true, apiCalled: false } }
+      }
+      const status = error.status || 502
+      const payload = {
+        ok: false,
+        error: status === 422 ? ADDRESS_ERROR : error.message || 'The document scanner is unavailable. Please try again.',
+        apiCalled: status !== 200,
+      }
+      if (status === 502) {
+        console.error(
+          JSON.stringify({
+            event: 'scan_document_failed',
+            status,
+            xaiStatus: error.xaiStatus || 0,
+            reason: payload.error,
+          }),
+        )
+      }
+      if (status === 422) writeCached(hash, payload)
+      return { status, payload }
+    }
+  })()
+
+  setInflight(hash, work)
+  return work
+}
+
+export async function handleScanRequest(req, res) {
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204
+    res.end()
+    return
+  }
+  if (req.method === 'GET') {
+    send(res, 200, {
+      ok: true,
+      visionConfigured: Boolean(readXaiApiKey()),
+    })
+    return
+  }
+  if (req.method !== 'POST') {
+    send(res, 405, { ok: false, error: 'Upload a document with POST.' })
+    return
+  }
+  if (!sameOriginRequest(req)) {
+    send(res, 403, { ok: false, error: 'Log in before scanning a document.', apiCalled: false })
+    return
+  }
+  const paid = await requirePaidAccount(req)
+  if (!paid.ok) {
+    if (paid.status === 401) {
+      console.error(
+        JSON.stringify({
+          event: 'scan_session_rejected',
+          cookiePresent: Boolean(cookieHeader(req)),
+        }),
+      )
+    }
+    send(res, paid.status, { ok: false, error: paid.error, apiCalled: false })
+    return
+  }
+  const session = paid.session
+
+  try {
+    const buffer = await readBody(req)
+    const result = await scanBuffer(req, buffer, session)
+    send(res, result.status, result.payload)
+  } catch (error) {
+    send(res, error.status || 400, {
+      ok: false,
+      error: error.message || 'That file could not be read.',
+      apiCalled: false,
+    })
+  }
+}
+
+export async function scanResponse(request) {
+  const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+  if (request.method === 'GET') {
+    return new Response(JSON.stringify({ ok: true, visionConfigured: Boolean(readXaiApiKey()) }), {
+      status: 200,
+      headers,
+    })
+  }
+  if (request.method !== 'POST') {
+    return new Response(JSON.stringify({ ok: false, error: 'Upload a document with POST.' }), { status: 405, headers })
+  }
+  if (!sameOriginRequest(request)) {
+    return new Response(JSON.stringify({ ok: false, error: 'Log in before scanning a document.', apiCalled: false }), {
+      status: 403,
+      headers,
+    })
+  }
+  const paid = await requirePaidAccount(request)
+  if (!paid.ok) {
+    if (paid.status === 401) {
+      console.error(
+        JSON.stringify({
+          event: 'scan_session_rejected',
+          cookiePresent: Boolean(cookieHeader(request)),
+        }),
+      )
+    }
+    return new Response(JSON.stringify({ ok: false, error: paid.error, apiCalled: false }), {
+      status: paid.status,
+      headers,
+    })
+  }
+  const session = paid.session
+  try {
+    const declared = Number(request.headers.get('content-length') || 0)
+    if (declared > MAX_FILE_BYTES) {
+      return new Response(JSON.stringify({ ok: false, error: SIZE_ERROR, apiCalled: false }), { status: 413, headers })
+    }
+    const buffer = Buffer.from(await request.arrayBuffer())
+    const result = await scanBuffer(
+      {
+        headers: {
+          'content-type': request.headers.get('content-type') || '',
+          'x-file-name': request.headers.get('x-file-name') || '',
+          'x-document-kind': request.headers.get('x-document-kind') || '',
+          'x-document-text': request.headers.get('x-document-text') || '',
+          'x-forwarded-for': request.headers.get('x-forwarded-for') || '',
+        },
+        socket: {},
+      },
+      buffer,
+      session,
+    )
+    return new Response(JSON.stringify(result.payload), { status: result.status, headers })
+  } catch (error) {
+    return new Response(
+      JSON.stringify({
+        ok: false,
+        error: error.message || 'That file could not be read.',
+        apiCalled: false,
+      }),
+      { status: error.status || 400, headers },
+    )
+  }
+}
