@@ -80,7 +80,8 @@ export async function handleAuthRequest(req, res, signup) {
       },
       session.cookie,
     )
-  } catch {
+  } catch (error) {
+    console.error(JSON.stringify({ event: signup ? 'signup_failed' : 'login_failed', message: error?.message || 'unknown' }))
     send(res, 400, { ok: false, error: signup ? 'Could not create that account.' : 'Could not log in.' })
   }
 }

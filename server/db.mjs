@@ -24,10 +24,52 @@ async function startLocal() {
   }
 }
 
+async function applyMigrations(query, exec) {
+  await query('create table if not exists schema_migrations (name text primary key)')
+  const done = new Set((await query('select name from schema_migrations')).rows.map((row) => row.name))
+  const files = (await readdir('migrations').catch(() => [])).filter((file) => file.endsWith('.sql')).sort()
+  for (const file of files.filter((name) => !done.has(name))) {
+    const migration = await readFile(`migrations/${file}`, 'utf8')
+    await exec(migration)
+    await query('insert into schema_migrations (name) values ($1)', [file])
+  }
+}
+
+async function ensurePostgresSchema(pool) {
+  cache.dbSchema ??= (async () => {
+    const client = await pool.connect()
+    try {
+      await client.query("set lock_timeout = '60s'")
+      await client.query('select pg_advisory_lock(7272741)')
+      await applyMigrations(
+        (text, params = []) => client.query(text, params),
+        async (migration) => {
+          await client.query('begin')
+          try {
+            await client.query(migration)
+            await client.query('commit')
+          } catch (error) {
+            await client.query('rollback')
+            throw error
+          }
+        },
+      )
+    } finally {
+      await client.query('select pg_advisory_unlock(7272741)').catch(() => undefined)
+      client.release()
+    }
+  })().catch((error) => {
+    cache.dbSchema = undefined
+    throw error
+  })
+  await cache.dbSchema
+}
+
 export async function sql(text, params = []) {
   const databaseUrl = process.env.DATABASE_URL?.trim() ?? ''
   if (databaseUrl !== '') {
     cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 })
+    await ensurePostgresSchema(cache.dbPool)
     return (await cache.dbPool.query(text, params)).rows
   }
   const published = (process.env.CURSOR_APP_ID?.trim() ?? '') !== ''
