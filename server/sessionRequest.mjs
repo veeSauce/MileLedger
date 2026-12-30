@@ -1,4 +1,6 @@
 import { assertAuthAllowed, recordAuthFailure, recordAuthSuccess } from './authRateLimit.mjs'
+import { readJson, sendJson } from './httpJson.mjs'
+import { sanitizeAuthBody } from './security/sanitize.mjs'
 import {
   acceptLogin,
   clearSessionCookie,
@@ -6,30 +8,16 @@ import {
   sameOriginRequest,
 } from './session.mjs'
 
-async function readJson(req) {
-  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body
-  const chunks = []
-  let size = 0
-  for await (const chunk of req) {
-    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
-    size += buffer.length
-    if (size > 2048) throw Object.assign(new Error('Login request is too large.'), { status: 413 })
-    chunks.push(buffer)
-  }
-  if (!chunks.length) return {}
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'))
-}
-
 function send(res, status, payload, cookie) {
-  res.statusCode = status
-  res.setHeader('Content-Type', 'application/json; charset=utf-8')
-  res.setHeader('Cache-Control', 'no-store')
-  if (cookie) res.setHeader('Set-Cookie', cookie)
-  res.end(JSON.stringify(payload))
+  sendJson(res, status, payload, cookie)
 }
 
 export async function handleSessionRequest(req, res) {
   if (req.method === 'DELETE') {
+    if (!sameOriginRequest(req)) {
+      send(res, 403, { ok: false, error: 'Request origin is not allowed.' })
+      return
+    }
     send(res, 200, { ok: true }, clearSessionCookie())
     return
   }
@@ -42,9 +30,10 @@ export async function handleSessionRequest(req, res) {
     return
   }
   try {
-    const body = await readJson(req)
+    const body = sanitizeAuthBody(await readJson(req, 2048))
     const contact = String(body?.contact || '')
     const allowed = await assertAuthAllowed(req, contact)
+    res.rateLimit = allowed
     if (!allowed.ok) {
       send(res, allowed.status, { ok: false, error: allowed.error })
       return
@@ -76,7 +65,7 @@ export async function sessionResponse(request) {
     return new Response(JSON.stringify({ ok: false, error: 'Log in before scanning a document.' }), { status: 403, headers })
   }
   try {
-    const body = await request.json()
+    const body = sanitizeAuthBody(await request.json())
     const contact = String(body?.contact || '')
     const allowed = await assertAuthAllowed(request, contact)
     if (!allowed.ok) {

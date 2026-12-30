@@ -76,8 +76,17 @@ export function accountHasPaid(account) {
   )
 }
 
+const ACCOUNT_LOOKUP_COLUMNS = {
+  contact: 'contact',
+  id: 'id',
+  last_stripe_session_id: 'last_stripe_session_id',
+  google_sub: 'google_sub',
+}
+
 async function readAccount(where, value) {
-  const rows = await sql(`select ${ACCOUNT_COLUMNS} from scan_accounts where ${where} = $1`, [value])
+  const column = ACCOUNT_LOOKUP_COLUMNS[where]
+  if (!column) return null
+  const rows = await sql(`select ${ACCOUNT_COLUMNS} from scan_accounts where ${column} = $1`, [value])
   return rows[0] || null
 }
 

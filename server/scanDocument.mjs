@@ -10,12 +10,22 @@ import {
   writeCached,
 } from './scanCache.mjs'
 import { requirePaidAccount } from './billing.mjs'
-import { cookieHeader, readSession, sameOriginRequest } from './session.mjs'
+import { applyRateLimitHeaders, applySecurityHeaders } from './security/headers.mjs'
+import {
+  declaredBodyTooLarge,
+  sanitizeDocumentText,
+  sanitizeFilename,
+  sanitizePlainText,
+  sanitizeScanExtraction,
+} from './security/sanitize.mjs'
+import { cookieHeader, sameOriginRequest } from './session.mjs'
 import { ADDRESS_ERROR, extractWithGrok, readXaiApiKey } from './xaiVision.mjs'
 
 const RATE_ERROR = 'Too many scans. Please wait a few minutes and try again.'
 
 function send(res, status, payload) {
+  applySecurityHeaders(res)
+  if (res.rateLimit) applyRateLimitHeaders(res, res.rateLimit)
   const body = JSON.stringify(payload)
   res.statusCode = status
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
@@ -26,9 +36,8 @@ function send(res, status, payload) {
 async function readBody(req) {
   if (Buffer.isBuffer(req.body)) return req.body
   if (typeof req.body === 'string') return Buffer.from(req.body)
-  const declared = Number(req.headers['content-length'] || 0)
-  if (declared > MAX_FILE_BYTES) {
-    throw Object.assign(new Error(SIZE_ERROR), { status: 413 })
+  if (declaredBodyTooLarge(req, MAX_FILE_BYTES)) {
+    throw Object.assign(new Error(SIZE_ERROR), { status: 413, publicMessage: SIZE_ERROR })
   }
   const chunks = []
   let size = 0
@@ -36,7 +45,7 @@ async function readBody(req) {
     const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
     size += buffer.length
     if (size > MAX_FILE_BYTES) {
-      throw Object.assign(new Error(SIZE_ERROR), { status: 413 })
+      throw Object.assign(new Error(SIZE_ERROR), { status: 413, publicMessage: SIZE_ERROR })
     }
     chunks.push(buffer)
   }
@@ -46,9 +55,10 @@ async function readBody(req) {
 function filenameFrom(req) {
   const raw = String(req.headers['x-file-name'] || '')
   try {
-    return decodeURIComponent(raw)
-  } catch {
-    return raw
+    return sanitizeFilename(decodeURIComponent(raw))
+  } catch (error) {
+    if (error?.status) throw error
+    return sanitizeFilename(raw)
   }
 }
 
@@ -59,7 +69,10 @@ async function prepareDocument(buffer, kind, mime, extractedText = '') {
 }
 
 function documentKindFrom(req) {
-  const raw = String(req.headers?.['x-document-kind'] || req.headers?.get?.('x-document-kind') || '')
+  const raw = sanitizePlainText(req.headers?.['x-document-kind'] || req.headers?.get?.('x-document-kind') || '', {
+    max: 40,
+    field: 'document kind',
+  })
     .trim()
     .toLowerCase()
   if (raw === 'rate-confirmation' || raw === 'bill-of-lading') return raw
@@ -70,9 +83,10 @@ function documentTextFrom(req) {
   const raw = String(req.headers?.['x-document-text'] || req.headers?.get?.('x-document-text') || '')
   if (!raw) return ''
   try {
-    return decodeURIComponent(raw).slice(0, 12000)
-  } catch {
-    return raw.slice(0, 12000)
+    return sanitizeDocumentText(decodeURIComponent(raw))
+  } catch (error) {
+    if (error?.status) throw error
+    return sanitizeDocumentText(raw)
   }
 }
 
@@ -112,7 +126,11 @@ async function scanBuffer(req, buffer, session) {
   }
 
   if (!takeRateSlot(session.contact || clientKey(req))) {
-    return { status: 429, payload: { ok: false, error: RATE_ERROR, apiCalled: false } }
+    return {
+      status: 429,
+      payload: { ok: false, error: RATE_ERROR, apiCalled: false },
+      rateLimit: { limit: 6, remaining: 0, retryAfter: 60, reset: Math.ceil((Date.now() + 60_000) / 1000) },
+    }
   }
 
   const work = (async () => {
@@ -123,16 +141,17 @@ async function scanBuffer(req, buffer, session) {
         image: prepared.mode === 'image' ? prepared : null,
         documentKind: documentKindFrom(req),
       })
+      const cleaned = sanitizeScanExtraction(extracted)
       const payload = {
         ok: true,
-        fromAddress: extracted.fromAddress,
-        toAddress: extracted.toAddress,
-        origin: extracted.origin,
-        destination: extracted.destination,
-        documentDate: extracted.documentDate,
-        grossTripPrice: extracted.grossTripPrice,
-        confidence: extracted.confidence,
-        isShippingDoc: extracted.isShippingDoc,
+        fromAddress: cleaned.fromAddress,
+        toAddress: cleaned.toAddress,
+        origin: cleaned.origin,
+        destination: cleaned.destination,
+        documentDate: cleaned.documentDate,
+        grossTripPrice: cleaned.grossTripPrice,
+        confidence: cleaned.confidence,
+        isShippingDoc: cleaned.isShippingDoc,
         source: 'vision',
         apiCalled: true,
       }
@@ -206,11 +225,12 @@ export async function handleScanRequest(req, res) {
   try {
     const buffer = await readBody(req)
     const result = await scanBuffer(req, buffer, session)
+    if (result.rateLimit) res.rateLimit = result.rateLimit
     send(res, result.status, result.payload)
   } catch (error) {
     send(res, error.status || 400, {
       ok: false,
-      error: error.message || 'That file could not be read.',
+      error: error.publicMessage || (error.status === 413 ? SIZE_ERROR : 'That file could not be read.'),
       apiCalled: false,
     })
   }

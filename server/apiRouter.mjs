@@ -22,6 +22,10 @@ import {
 import { handleCronExpiryRemindersRequest } from './cronRequest.mjs'
 import { handlePromoRedeemRequest, handlePromoValidateRequest } from './promoRequest.mjs'
 import { handleScanRequest } from './scanDocument.mjs'
+import { assertSameOrigin } from './security/csrf.mjs'
+import { applyRateLimitHeaders, applySecurityHeaders } from './security/headers.mjs'
+import { assertApiRateLimit } from './security/rateLimit.mjs'
+import { bodyLimitFor, declaredBodyTooLarge, publicErrorMessage } from './security/sanitize.mjs'
 import { handleSessionRequest } from './sessionRequest.mjs'
 
 const REWRITE_PATH_PARAM = '__ml_path'
@@ -117,15 +121,88 @@ export function restoreOriginalApiUrl(req) {
   return req.url
 }
 
-function sendNotFound(res) {
-  res.statusCode = 404
+function sendJson(res, status, payload) {
+  applySecurityHeaders(res)
+  if (res.rateLimit) applyRateLimitHeaders(res, res.rateLimit)
+  res.statusCode = status
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
   res.setHeader('Cache-Control', 'no-store')
-  res.end(JSON.stringify({ ok: false, error: 'Not found' }))
+  res.end(JSON.stringify(payload))
+}
+
+function sendNotFound(res) {
+  sendJson(res, 404, { ok: false, error: 'Not found' })
+}
+
+function wrapResponse(res) {
+  if (!res || res.__mlSecurityWrapped) return res
+  res.__mlSecurityWrapped = true
+  const originalEnd = typeof res.end === 'function' ? res.end.bind(res) : null
+  applySecurityHeaders(res)
+  if (!originalEnd) return res
+  res.end = (chunk, encoding, callback) => {
+    applySecurityHeaders(res)
+    if (res.rateLimit) applyRateLimitHeaders(res, res.rateLimit)
+    return originalEnd(chunk, encoding, callback)
+  }
+  return res
+}
+
+async function guardApiRequest(req, res, path) {
+  applySecurityHeaders(res)
+  const method = String(req.method || 'GET').toUpperCase()
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+    const maxBytes = bodyLimitFor(path, method)
+    if (declaredBodyTooLarge(req, maxBytes)) {
+      sendJson(res, 413, { ok: false, error: 'Request is too large.' })
+      return false
+    }
+  }
+  const csrf = assertSameOrigin(req, path)
+  if (!csrf.ok) {
+    sendJson(res, csrf.status, { ok: false, error: csrf.error })
+    return false
+  }
+  try {
+    const limited = await assertApiRateLimit(req, path)
+    if (!limited.skipped && limited.limit != null) {
+      res.rateLimit = limited
+    }
+    if (!limited.ok) {
+      res.rateLimit = limited
+      sendJson(res, 429, { ok: false, error: limited.error })
+      return false
+    }
+  } catch (error) {
+    console.error(JSON.stringify({ event: 'rate_limit_failed', message: error?.message || 'unknown' }))
+    sendJson(res, 503, { ok: false, error: 'Service unavailable.' })
+    return false
+  }
+  return true
 }
 
 export async function handleApiRequest(req, res) {
+  wrapResponse(res)
   const path = apiPathname(req.url)
+  try {
+    if (path.startsWith('/api/') || path === '/api') {
+      const allowed = await guardApiRequest(req, res, path)
+      if (!allowed) return true
+    }
+    return await dispatchApiRequest(req, res, path)
+  } catch (error) {
+    console.error(JSON.stringify({ event: 'api_failed', message: error?.message || 'unknown' }))
+    if (!res.headersSent) {
+      sendJson(res, error?.status && error.status < 500 ? error.status : 500, {
+        ok: false,
+        error: publicErrorMessage(error, 'Request failed.'),
+      })
+    }
+    return true
+  }
+}
+
+async function dispatchApiRequest(req, res, path) {
   if (path === '/api/scan-document') {
     await handleScanRequest(req, res)
     return true

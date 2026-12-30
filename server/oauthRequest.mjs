@@ -1,6 +1,7 @@
 import { accessPayload, getAccountByContact } from './access.mjs'
 import { grantPromoIfEligible } from './promo.mjs'
 import { readJson, sendJson } from './httpJson.mjs'
+import { sanitizePlainText, sanitizePromoCode, sanitizeRole, FIELD_LIMITS } from './security/sanitize.mjs'
 import {
   clearPendingCookie,
   clearStateCookie,
@@ -39,7 +40,12 @@ function redirect(res, location, cookies = []) {
 
 function queryParam(req, name) {
   try {
-    return new URL(req.url || '/', 'http://127.0.0.1').searchParams.get(name) || ''
+    const value = new URL(req.url || '/', 'http://127.0.0.1').searchParams.get(name) || ''
+    if (name === 'promo') return sanitizePromoCode(value)
+    if (name === 'code' || name === 'state') {
+      return sanitizePlainText(value, { max: 512, field: name })
+    }
+    return sanitizePlainText(value, { max: FIELD_LIMITS.generic, field: name })
   } catch {
     return ''
   }
@@ -212,7 +218,7 @@ export async function handleOauthCompleteRequest(req, res) {
     const created = await createOauthAccount({
       sub: pending.sub,
       email: pending.email,
-      role: body?.role,
+      role: sanitizeRole(body?.role),
       promo: pending.promo,
     })
     if (!created.ok) {

@@ -1,3 +1,5 @@
+import { apiFetch } from './http'
+
 export interface AccessState {
   id: string | null
   contact: string
@@ -23,7 +25,7 @@ async function readPayload(response: Response): Promise<Record<string, unknown>>
 
 export async function fetchAccess(): Promise<AccessState | null> {
   try {
-    const response = await fetch('/api/auth/me', { credentials: 'include' })
+    const response = await apiFetch('/api/auth/me', { credentials: 'include' })
     if (!response.ok) return null
     const payload = await readPayload(response)
     return {
@@ -47,7 +49,7 @@ export async function fetchAccess(): Promise<AccessState | null> {
 
 export async function startCheckout(): Promise<{ url?: string; error?: string }> {
   try {
-    const response = await fetch('/api/billing/create-checkout-session', {
+    const response = await apiFetch('/api/billing/create-checkout-session', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -65,7 +67,7 @@ export async function startCheckout(): Promise<{ url?: string; error?: string }>
 
 export async function verifyCheckout(sessionId: string): Promise<AccessState & { ok: boolean; error?: string }> {
   try {
-    const response = await fetch('/api/billing/verify-session', {
+    const response = await apiFetch('/api/billing/verify-session', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },

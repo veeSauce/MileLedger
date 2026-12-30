@@ -8,6 +8,7 @@ import { FILE_ACCEPT, validateClientFile } from '../lib/fileGuards'
 import { previewBolFile, readBolDocument } from '../lib/ocr'
 import { scanShippingDocument } from '../lib/scanDocument'
 import { pushCurrentLedger } from '../lib/accountData'
+import { apiFetch } from '../lib/http'
 import { getCostStageDefaults, saveCostStageDefaults } from '../lib/storage'
 import { findCity } from '../lib/cities'
 import { estimateRouteTolls, statesAlongRoute } from '../lib/tolls'
@@ -164,7 +165,7 @@ export function TripComposer({
     let cancelled = false
     const keepSavedPrice = Boolean(editingTrip && date === editingTrip.date)
     const statesQuery = lookupStateKey ? `&states=${encodeURIComponent(lookupStateKey)}` : ''
-    void fetch(`/api/diesel-price?date=${encodeURIComponent(date)}${statesQuery}`)
+    void apiFetch(`/api/diesel-price?date=${encodeURIComponent(date)}${statesQuery}`)
       .then(async (response) => {
         const payload = (await response.json()) as {
           ok?: boolean

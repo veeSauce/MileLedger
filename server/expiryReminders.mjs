@@ -91,8 +91,11 @@ async function defaultSendEmail({ to, subject, text, html }) {
 }
 
 async function markSent(accountId, kind, expiresAt) {
-  const column = kind === '10d' ? 'expiry_reminder_10d_sent_for' : 'expiry_reminder_0d_sent_for'
-  await sql(`update scan_accounts set ${column} = $1 where id = $2`, [toIso(expiresAt), accountId])
+  if (kind === '10d') {
+    await sql('update scan_accounts set expiry_reminder_10d_sent_for = $1 where id = $2', [toIso(expiresAt), accountId])
+    return
+  }
+  await sql('update scan_accounts set expiry_reminder_0d_sent_for = $1 where id = $2', [toIso(expiresAt), accountId])
 }
 
 export async function sendExpiryReminders({ now = new Date(), sendEmail = defaultSendEmail } = {}) {

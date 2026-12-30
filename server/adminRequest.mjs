@@ -11,6 +11,7 @@ import {
 import { loadAdminStats } from './adminStats.mjs'
 import { sendExpiryReminders } from './expiryReminders.mjs'
 import { readJson, sendJson } from './httpJson.mjs'
+import { sanitizeAdminLoginBody } from './security/sanitize.mjs'
 import { sameOriginRequest } from './session.mjs'
 
 function queryFlag(req, name) {
@@ -19,6 +20,13 @@ function queryFlag(req, name) {
   } catch {
     return ''
   }
+}
+
+function sendCaught(res, error, fallback) {
+  sendJson(res, error?.status || 400, {
+    ok: false,
+    error: error?.status === 413 ? 'Request is too large.' : error?.publicMessage || fallback,
+  })
 }
 
 export async function handleAdminLoginRequest(req, res) {
@@ -35,9 +43,10 @@ export async function handleAdminLoginRequest(req, res) {
     return
   }
   try {
-    const body = await readJson(req)
+    const body = sanitizeAdminLoginBody(await readJson(req, 2048))
     const username = String(body?.username || '')
     const allowed = await assertAdminLoginAllowed(req, username)
+    res.rateLimit = allowed
     if (!allowed.ok) {
       sendJson(res, allowed.status, { ok: false, error: allowed.error })
       return
@@ -51,14 +60,18 @@ export async function handleAdminLoginRequest(req, res) {
     await recordAdminLoginSuccess(verified.username)
     const session = issueAdminSession(verified.username, req)
     sendJson(res, 200, { ok: true, username: verified.username }, session.cookie)
-  } catch {
-    sendJson(res, 400, { ok: false, error: 'Could not sign in as admin.' })
+  } catch (error) {
+    sendCaught(res, error, 'Could not sign in as admin.')
   }
 }
 
 export async function handleAdminLogoutRequest(req, res) {
   if (req.method !== 'POST') {
     sendJson(res, 405, { ok: false, error: 'Log out of admin with POST.' })
+    return
+  }
+  if (!sameOriginRequest(req)) {
+    sendJson(res, 403, { ok: false, error: 'Open MileLedger to sign out of admin.' })
     return
   }
   sendJson(res, 200, { ok: true }, clearAdminSessionCookie(req))
@@ -98,9 +111,10 @@ export async function handleAdminReminderRequest(req, res) {
     return
   }
   try {
+    await readJson(req, 2048)
     const summary = await sendExpiryReminders()
     sendJson(res, 200, summary)
-  } catch {
-    sendJson(res, 500, { ok: false, error: 'Could not run expiry reminders.' })
+  } catch (error) {
+    sendCaught(res, error, 'Could not run expiry reminders.')
   }
 }

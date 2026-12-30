@@ -1,3 +1,5 @@
+import { apiFetch } from './http'
+
 export interface AdminUserRow {
   id: string | null
   contact: string
@@ -43,7 +45,7 @@ async function readPayload(response: Response): Promise<Record<string, unknown>>
 
 export async function adminLogin(username: string, password: string): Promise<{ ok: boolean; error?: string }> {
   try {
-    const response = await fetch('/api/admin/login', {
+    const response = await apiFetch('/api/admin/login', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -59,7 +61,7 @@ export async function adminLogin(username: string, password: string): Promise<{ 
 
 export async function adminLogout(): Promise<void> {
   try {
-    await fetch('/api/admin/logout', { method: 'POST', credentials: 'include' })
+    await apiFetch('/api/admin/logout', { method: 'POST', credentials: 'include' })
   } catch {
     // The dashboard still returns to the login form.
   }
@@ -67,7 +69,7 @@ export async function adminLogout(): Promise<void> {
 
 export async function fetchAdminStats(includeDemo = false): Promise<{ ok: boolean; stats?: AdminStats; error?: string; status: number }> {
   try {
-    const response = await fetch(`/api/admin/stats${includeDemo ? '?includeDemo=1' : ''}`, {
+    const response = await apiFetch(`/api/admin/stats${includeDemo ? '?includeDemo=1' : ''}`, {
       credentials: 'include',
     })
     const payload = await readPayload(response)
@@ -82,7 +84,7 @@ export async function fetchAdminStats(includeDemo = false): Promise<{ ok: boolea
 
 export async function runExpiryReminders(): Promise<ReminderSummary> {
   try {
-    const response = await fetch('/api/admin/send-expiry-reminders', {
+    const response = await apiFetch('/api/admin/send-expiry-reminders', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
