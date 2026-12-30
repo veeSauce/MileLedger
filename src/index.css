@@ -16,8 +16,18 @@
   --color-muted: #5d6b7a;
   --color-net: #047857;
   --color-net-soft: #d1fae5;
-  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
-  --font-sans: "Source Sans 3", "Segoe UI", sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Segoe UI", "Nirmala UI", "Noto Sans", "Noto Sans Gurmukhi", sans-serif;
+  --font-sans: "Source Sans 3", "Segoe UI", "Nirmala UI", "Noto Sans", "Noto Sans Gurmukhi", sans-serif;
+}
+
+html[lang="ru"] {
+  --font-display: "Barlow Condensed", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
+  --font-sans: "Source Sans 3", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
+}
+
+html[lang="pa"] {
+  --font-display: "Nirmala UI", "Noto Sans Gurmukhi", "Raavi", "Segoe UI", sans-serif;
+  --font-sans: "Nirmala UI", "Noto Sans Gurmukhi", "Raavi", "Segoe UI", sans-serif;
 }
 
 html {
@@ -180,12 +190,21 @@ textarea {
 .auth-hero-ribbon {
   position: relative;
   z-index: 2;
-  display: grid;
-  gap: 0.28rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
   width: 100%;
   background: #0f1c2e;
   border-bottom: 3px solid #d4920b;
   padding: 0.85rem 1.25rem 0.72rem;
+}
+
+.auth-hero-ribbon-copy {
+  display: grid;
+  gap: 0.28rem;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .auth-hero-body {
@@ -320,6 +339,7 @@ textarea {
   font-weight: 700;
   line-height: 1;
   text-align: center;
+  white-space: nowrap;
 }
 
 .trip-summary-sub {
@@ -422,7 +442,8 @@ textarea {
     overflow-y: auto;
   }
 
-  .auth-hero-ribbon {
+  .auth-hero-ribbon,
+  .app-banner {
     padding: 1.05rem 2.4rem 0.9rem;
   }
 
@@ -443,7 +464,7 @@ textarea {
   .net-equation {
     padding: 1.05rem 1.35rem;
     font-size: clamp(1.05rem, 1.45vw, 1.9rem);
-    white-space: nowrap;
+    white-space: normal;
   }
 
   .trip-summary-metrics {
@@ -456,7 +477,7 @@ textarea {
   }
 
   .trip-summary dt {
-    white-space: nowrap;
+    white-space: normal;
   }
 
   .trip-summary-net {
@@ -895,6 +916,11 @@ textarea {
 .paywall-shell {
   min-height: 100vh;
   display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.paywall-shell-body {
+  display: grid;
   place-items: center;
   padding: 1.5rem;
 }
@@ -1165,8 +1191,11 @@ textarea {
   font-weight: 700;
 }
 
-.admin-shell {
+.admin-page {
   min-height: 100vh;
+}
+
+.admin-shell {
   padding: 1.5rem;
   display: grid;
   gap: 1rem;
@@ -1265,5 +1294,102 @@ textarea {
 @media (max-width: 640px) {
   .admin-qr {
     grid-template-columns: 1fr;
+  }
+}
+
+.app-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.85rem 1.25rem 0.72rem;
+}
+
+.app-banner-dark {
+  background: #0f1c2e;
+  color: #f6f1e7;
+  border-bottom: 3px solid #d4920b;
+}
+
+.app-banner-light {
+  background: #fffdf8;
+  color: #0f1c2e;
+  border-bottom: 1px solid #e4d8c4;
+}
+
+.app-banner-copy {
+  min-width: 0;
+}
+
+.app-banner-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.lang-picker {
+  flex: 0 0 auto;
+}
+
+.lang-picker-select {
+  appearance: none;
+  min-width: 7.4rem;
+  max-width: 10.5rem;
+  border-radius: 999px;
+  padding: 0.38rem 1.7rem 0.38rem 0.8rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.7rem;
+}
+
+.lang-picker-banner .lang-picker-select {
+  border: 1px solid #35506d;
+  background-color: #17304d;
+  color: #f6f1e7;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23f6f1e7' d='M1 1.2 6 6.2 11 1.2'/%3E%3C/svg%3E");
+}
+
+.lang-picker-light .lang-picker-select {
+  border: 1px solid #d7cbb8;
+  background-color: #fff;
+  color: #0f1c2e;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%230f1c2e' d='M1 1.2 6 6.2 11 1.2'/%3E%3C/svg%3E");
+}
+
+.lang-picker-select:focus {
+  outline: 2px solid rgba(212, 146, 11, 0.55);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .auth-hero-ribbon,
+  .app-banner {
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .auth-hero-name {
+    font-size: clamp(1.9rem, 9.2vw, 2.55rem);
+  }
+
+  .lang-picker-select {
+    min-width: 6.2rem;
+    max-width: 7.6rem;
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .auth-hero-ribbon,
+  .app-banner {
+    flex-wrap: wrap;
   }
 }

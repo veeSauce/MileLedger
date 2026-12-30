@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { CarrierProfile, FleetDriver, Role, Trip, UserAccount } from '../types'
-import { ROLE_LABELS } from '../types'
+import { roleLabel, useLanguage } from '../i18n'
 import { defaultProfile, headlineAmount } from '../lib/calc'
 import { miles, money, uid } from '../lib/format'
 import { pushAccountLedger } from '../lib/accountData'
@@ -17,6 +17,7 @@ import {
 } from '../lib/storage'
 import { DriversSidebar } from './DriversSidebar'
 import { HistoryPanel } from './HistoryPanel'
+import { LanguagePicker } from './LanguagePicker'
 import { TripComposer } from './TripComposer'
 
 function profileForRole(userId: string, role: Role): CarrierProfile {
@@ -44,6 +45,7 @@ interface DashboardProps {
 }
 
 export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
+  const { t } = useLanguage()
   const [profile] = useState<CarrierProfile>(() => profileForRole(user.id, role))
   const [trips, setTrips] = useState<Trip[]>(() => getTrips(user.id, role))
   const [drivers, setDrivers] = useState<FleetDriver[]>(() => initialDrivers(user, role))
@@ -157,7 +159,8 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
     void pushAccountLedger(user, role)
   }
 
-  const historyLabel = role === 'fleet_owner' && selectedDriver ? `History for ${selectedDriver.name}` : 'History'
+  const historyLabel =
+    role === 'fleet_owner' && selectedDriver ? t('dash.historyFor', { name: selectedDriver.name }) : t('dash.history')
   const fleetReady = role !== 'fleet_owner' || Boolean(selectedDriver)
 
   return (
@@ -169,13 +172,14 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
             <p className="text-sm text-[#d8c7a4]">
               {user.displayName}
               {user.demo
-                ? ' · Demo access'
+                ? t('dash.demoAccess')
                 : access?.accessExpiresAt
-                  ? ` · Access through ${formatAccessDate(access.accessExpiresAt)}`
+                  ? t('dash.accessThrough', { date: formatAccessDate(access.accessExpiresAt) })
                   : ''}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <LanguagePicker />
             <button
               type="button"
               className="history-pane"
@@ -185,17 +189,17 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
             >
               <span className="history-pane-label">{historyLabel}</span>
               <span>
-                <span className="history-pane-kicker">Total Miles</span>
+                <span className="history-pane-kicker">{t('dash.totalMiles')}</span>
                 <span className="history-pane-value">{miles(summary.miles)}</span>
               </span>
               <span>
-                <span className="history-pane-kicker">{role === 'fleet_owner' ? 'Total Net Income' : 'Total Income'}</span>
+                <span className="history-pane-kicker">{role === 'fleet_owner' ? t('dash.totalNetIncome') : t('dash.totalIncome')}</span>
                 <span className="history-pane-value net-figure">{money(summary.net)}</span>
               </span>
             </button>
-            <p className="role-badge">{ROLE_LABELS[role]}</p>
+            <p className="role-badge">{roleLabel(role)}</p>
             <button type="button" className="rounded-lg border border-[#35506d] px-3 py-2" onClick={onLogout}>
-              Log out
+              {t('dash.logOut')}
             </button>
           </div>
         </div>
@@ -217,15 +221,15 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
         <div className="grid gap-5">
           <section className="grid gap-3 md:grid-cols-3">
             <article className="ledger-card p-4">
-              <p className="text-sm text-[#5d6b7a]">Active role</p>
-              <p className="display text-3xl">{ROLE_LABELS[role]}</p>
+              <p className="text-sm text-[#5d6b7a]">{t('dash.activeRole')}</p>
+              <p className="display text-3xl">{roleLabel(role)}</p>
             </article>
             <article className="ledger-card p-4">
-              <p className="text-sm text-[#5d6b7a]">Logged miles</p>
+              <p className="text-sm text-[#5d6b7a]">{t('dash.loggedMiles')}</p>
               <p className="display text-3xl">{miles(summary.miles)}</p>
             </article>
             <article className="ledger-card p-4">
-              <p className="text-sm text-[#5d6b7a]">{role === 'company_driver' ? 'Trip pay to date' : 'Net income to date'}</p>
+              <p className="text-sm text-[#5d6b7a]">{role === 'company_driver' ? t('dash.tripPayToDate') : t('dash.netIncomeToDate')}</p>
               <p className="net-figure display text-3xl">{money(summary.net)}</p>
             </article>
           </section>
@@ -247,10 +251,8 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
                   />
                 ) : (
                   <section className="ledger-card cost-scorecard p-6">
-                    <h2 className="display text-4xl">Add a driver</h2>
-                    <p className="mt-2 text-base text-[#5d6b7a]">
-                      Add a driver from the Drivers panel to open that driver’s Cost scorecard.
-                    </p>
+                    <h2 className="display text-4xl">{t('dash.addDriver')}</h2>
+                    <p className="mt-2 text-base text-[#5d6b7a]">{t('dash.addDriverHint')}</p>
                   </section>
                 )}
               </div>
@@ -270,7 +272,7 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
           >
             <div className="mb-3 flex justify-end">
               <button type="button" className="rounded-lg border border-[#e4d8c4] px-3 py-2 text-sm" onClick={() => setHistoryOpen(false)}>
-                Close
+                {t('dash.close')}
               </button>
             </div>
             <HistoryPanel

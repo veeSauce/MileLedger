@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import QRCode from 'qrcode'
+import { useLanguage } from '../i18n'
 import {
   adminLogin,
   adminLogout,
@@ -11,6 +12,7 @@ import {
   type AdminUserRow,
   type ReminderSummary,
 } from '../lib/admin'
+import { AppBanner } from './AppBanner'
 
 const PROMO_CODE = 'FREE30'
 
@@ -21,16 +23,17 @@ function promoLink() {
 }
 
 function UserTable({ users, empty }: { users: AdminUserRow[]; empty: string }) {
+  const { t } = useLanguage()
   if (!users.length) return <p className="text-sm text-[#5d6b7a]">{empty}</p>
   return (
     <div className="admin-table-wrap">
       <table className="admin-table">
         <thead>
           <tr>
-            <th>Email / phone</th>
-            <th>Role</th>
-            <th>Started</th>
-            <th>Expires</th>
+            <th>{t('admin.emailPhone')}</th>
+            <th>{t('admin.role')}</th>
+            <th>{t('admin.started')}</th>
+            <th>{t('admin.expires')}</th>
           </tr>
         </thead>
         <tbody>
@@ -49,6 +52,7 @@ function UserTable({ users, empty }: { users: AdminUserRow[]; empty: string }) {
 }
 
 export function AdminPage() {
+  const { t, te } = useLanguage()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
@@ -150,172 +154,182 @@ export function AdminPage() {
   if (!stats) {
     return (
       <div className="paywall-shell">
-        <section className="ledger-card paywall-card" aria-labelledby="admin-login-title">
-          <p className="paywall-kicker">MileLedger</p>
-          <h1 id="admin-login-title" className="display text-4xl">
-            Admin sign in
-          </h1>
-          <form className="mt-5 grid gap-4" onSubmit={(event) => void handleLogin(event)}>
-            <label className="grid gap-1 text-sm font-semibold">
-              Username
-              <input
-                className="field"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                autoComplete="username"
-              />
-            </label>
-            <label className="grid gap-1 text-sm font-semibold">
-              Password
-              <input
-                className="field"
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete="current-password"
-              />
-            </label>
-            {loginError && (
-              <p className="text-sm text-red-700" role="alert">
-                {loginError}
-              </p>
-            )}
-            <button type="submit" className="btn-block btn-primary w-full" disabled={busy}>
-              {busy ? 'Signing in…' : 'Sign in'}
-            </button>
-          </form>
-        </section>
+        <AppBanner />
+        <div className="paywall-shell-body">
+          <section className="ledger-card paywall-card" aria-labelledby="admin-login-title">
+            <p className="paywall-kicker">MileLedger</p>
+            <h1 id="admin-login-title" className="display text-4xl">
+              {t('admin.signIn')}
+            </h1>
+            <form className="mt-5 grid gap-4" onSubmit={(event) => void handleLogin(event)}>
+              <label className="grid gap-1 text-sm font-semibold">
+                {t('admin.username')}
+                <input
+                  className="field"
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  autoComplete="username"
+                />
+              </label>
+              <label className="grid gap-1 text-sm font-semibold">
+                {t('admin.password')}
+                <input
+                  className="field"
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="current-password"
+                />
+              </label>
+              {loginError && (
+                <p className="text-sm text-red-700" role="alert">
+                  {te(loginError)}
+                </p>
+              )}
+              <button type="submit" className="btn-block btn-primary w-full" disabled={busy}>
+                {busy ? t('admin.signingIn') : t('admin.signInBtn')}
+              </button>
+            </form>
+          </section>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="admin-shell">
-      <header className="admin-header">
-        <div>
-          <p className="paywall-kicker">MileLedger admin</p>
-          <h1 className="display text-4xl">Account overview</h1>
-        </div>
-        <div className="admin-header-actions">
-          <label className="admin-toggle">
-            <input
-              type="checkbox"
-              checked={includeDemo}
-              onChange={(event) => {
-                const next = event.target.checked
-                setIncludeDemo(next)
-                void refresh(next)
-              }}
-            />
-            Include demo accounts
-          </label>
-          <button type="button" className="btn-block btn-ghost" onClick={() => void handleLogout()}>
-            Log out
-          </button>
-        </div>
-      </header>
-
-      <section className="admin-grid">
-        <article className="ledger-card admin-card">
-          <p className="paywall-kicker">Users by role</p>
-          <p className="display text-4xl">{stats.roles.total}</p>
-          <p className="text-sm text-[#5d6b7a]">Total users</p>
-          <dl className="admin-role-list">
-            <div>
-              <dt>Company Driver</dt>
-              <dd>{stats.roles.company_driver}</dd>
-            </div>
-            <div>
-              <dt>Owner-Driver</dt>
-              <dd>{stats.roles.owner_driver}</dd>
-            </div>
-            <div>
-              <dt>Fleet Owner / Owner-Operator</dt>
-              <dd>{stats.roles.fleet_owner}</dd>
-            </div>
-          </dl>
-        </article>
-        <article className="ledger-card admin-card">
-          <p className="paywall-kicker">Active trial users</p>
-          <p className="display text-4xl">{stats.activeTrials.count}</p>
-          <p className="text-sm text-[#5d6b7a]">On a 30-day free promo / QR pass</p>
-        </article>
-        <article className="ledger-card admin-card">
-          <p className="paywall-kicker">Active paid subscribers</p>
-          <p className="display text-4xl">{stats.activePaid.count}</p>
-          <p className="text-sm text-[#5d6b7a]">$10 / 30-day subscription</p>
-        </article>
-        <article className="ledger-card admin-card">
-          <p className="paywall-kicker">Did not subscribe past trial</p>
-          <p className="display text-4xl">{stats.lapsedTrials.count}</p>
-          <p className="text-sm text-[#5d6b7a]">Trial expired and never paid</p>
-        </article>
-      </section>
-
-      <section className="ledger-card admin-card">
-        <h2 className="display text-3xl">Active trial users</h2>
-        <UserTable users={stats.activeTrials.users} empty="No accounts are currently on a free pass." />
-      </section>
-
-      <section className="ledger-card admin-card">
-        <h2 className="display text-3xl">Active paid subscribers</h2>
-        <UserTable users={stats.activePaid.users} empty="No active paid subscribers yet." />
-      </section>
-
-      <section className="ledger-card admin-card">
-        <h2 className="display text-3xl">Did not subscribe past trial</h2>
-        <UserTable users={stats.lapsedTrials.users} empty="No expired trials without a later subscription." />
-      </section>
-
-      <section className="ledger-card admin-card">
-        <h2 className="display text-3xl">30-day free pass QR code</h2>
-        <p className="mt-2 text-[#5d6b7a]">
-          Scanning this code opens the login page with promo {PROMO_CODE}. Each account can redeem the free pass once.
-        </p>
-        <div className="admin-qr">
-          {qrSvg ? (
-            <img alt="30-day free pass QR code" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`} />
-          ) : (
-            <span className="promo-sample-placeholder" />
-          )}
-          <div className="grid gap-3">
-            <p className="break-all text-sm">{link}</p>
-            <button
-              type="button"
-              className="btn-block btn-primary"
-              disabled={!qrPng}
-              onClick={() => download('mileledger-free30.png', qrPng)}
-            >
-              Download PNG
-            </button>
-            <button
-              type="button"
-              className="btn-block btn-ghost"
-              disabled={!qrSvg}
-              onClick={() => download('mileledger-free30.svg', `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`)}
-            >
-              Download SVG
+    <div className="admin-page">
+      <AppBanner>
+        <p className="app-banner-name">MileLedger</p>
+      </AppBanner>
+      <div className="admin-shell">
+        <header className="admin-header">
+          <div>
+            <p className="paywall-kicker">{t('admin.kicker')}</p>
+            <h1 className="display text-4xl">{t('admin.overview')}</h1>
+          </div>
+          <div className="admin-header-actions">
+            <label className="admin-toggle">
+              <input
+                type="checkbox"
+                checked={includeDemo}
+                onChange={(event) => {
+                  const next = event.target.checked
+                  setIncludeDemo(next)
+                  void refresh(next)
+                }}
+              />
+              {t('admin.includeDemo')}
+            </label>
+            <button type="button" className="btn-block btn-ghost" onClick={() => void handleLogout()}>
+              {t('admin.logOut')}
             </button>
           </div>
-        </div>
-      </section>
+        </header>
 
-      <section className="ledger-card admin-card">
-        <h2 className="display text-3xl">Expiry reminders</h2>
-        <p className="mt-2 text-[#5d6b7a]">
-          Send the 10-day warning and expiration-day renewal emails now. The daily cron also runs this check.
-        </p>
-        <button type="button" className="btn-block btn-amber mt-4" disabled={busy} onClick={() => void handleReminders()}>
-          {busy ? 'Running…' : 'Run Expiry Reminder Check'}
-        </button>
-        {reminder && (
-          <p className="mt-3 text-sm" role="status">
-            {reminder.ok
-              ? `${reminder.dryRun ? 'Dry run: ' : ''}${reminder.sent10d || 0} ten-day emails, ${reminder.sent0d || 0} expiration-day emails, ${reminder.skipped || 0} skipped, ${reminder.failed || 0} failed.`
-              : reminder.error}
-          </p>
-        )}
-      </section>
+        <section className="admin-grid">
+          <article className="ledger-card admin-card">
+            <p className="paywall-kicker">{t('admin.usersByRole')}</p>
+            <p className="display text-4xl">{stats.roles.total}</p>
+            <p className="text-sm text-[#5d6b7a]">{t('admin.totalUsers')}</p>
+            <dl className="admin-role-list">
+              <div>
+                <dt>{t('role.companyDriver')}</dt>
+                <dd>{stats.roles.company_driver}</dd>
+              </div>
+              <div>
+                <dt>{t('role.ownerDriver')}</dt>
+                <dd>{stats.roles.owner_driver}</dd>
+              </div>
+              <div>
+                <dt>{t('role.fleetOwnerOperator')}</dt>
+                <dd>{stats.roles.fleet_owner}</dd>
+              </div>
+            </dl>
+          </article>
+          <article className="ledger-card admin-card">
+            <p className="paywall-kicker">{t('admin.activeTrials')}</p>
+            <p className="display text-4xl">{stats.activeTrials.count}</p>
+            <p className="text-sm text-[#5d6b7a]">{t('admin.trialHint')}</p>
+          </article>
+          <article className="ledger-card admin-card">
+            <p className="paywall-kicker">{t('admin.activePaid')}</p>
+            <p className="display text-4xl">{stats.activePaid.count}</p>
+            <p className="text-sm text-[#5d6b7a]">{t('admin.paidHint')}</p>
+          </article>
+          <article className="ledger-card admin-card">
+            <p className="paywall-kicker">{t('admin.lapsed')}</p>
+            <p className="display text-4xl">{stats.lapsedTrials.count}</p>
+            <p className="text-sm text-[#5d6b7a]">{t('admin.lapsedHint')}</p>
+          </article>
+        </section>
+
+        <section className="ledger-card admin-card">
+          <h2 className="display text-3xl">{t('admin.activeTrials')}</h2>
+          <UserTable users={stats.activeTrials.users} empty={t('admin.noTrials')} />
+        </section>
+
+        <section className="ledger-card admin-card">
+          <h2 className="display text-3xl">{t('admin.activePaid')}</h2>
+          <UserTable users={stats.activePaid.users} empty={t('admin.noPaid')} />
+        </section>
+
+        <section className="ledger-card admin-card">
+          <h2 className="display text-3xl">{t('admin.lapsed')}</h2>
+          <UserTable users={stats.lapsedTrials.users} empty={t('admin.noLapsed')} />
+        </section>
+
+        <section className="ledger-card admin-card">
+          <h2 className="display text-3xl">{t('admin.qrTitle')}</h2>
+          <p className="mt-2 text-[#5d6b7a]">{t('admin.qrBody', { code: PROMO_CODE })}</p>
+          <div className="admin-qr">
+            {qrSvg ? (
+              <img alt={t('admin.qrAlt')} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`} />
+            ) : (
+              <span className="promo-sample-placeholder" />
+            )}
+            <div className="grid gap-3">
+              <p className="break-all text-sm">{link}</p>
+              <button
+                type="button"
+                className="btn-block btn-primary"
+                disabled={!qrPng}
+                onClick={() => download('mileledger-free30.png', qrPng)}
+              >
+                {t('admin.downloadPng')}
+              </button>
+              <button
+                type="button"
+                className="btn-block btn-ghost"
+                disabled={!qrSvg}
+                onClick={() => download('mileledger-free30.svg', `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`)}
+              >
+                {t('admin.downloadSvg')}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section className="ledger-card admin-card">
+          <h2 className="display text-3xl">{t('admin.reminders')}</h2>
+          <p className="mt-2 text-[#5d6b7a]">{t('admin.remindersBody')}</p>
+          <button type="button" className="btn-block btn-amber mt-4" disabled={busy} onClick={() => void handleReminders()}>
+            {busy ? t('admin.running') : t('admin.runReminders')}
+          </button>
+          {reminder && (
+            <p className="mt-3 text-sm" role="status">
+              {reminder.ok
+                ? t('admin.reminderResult', {
+                    dry: reminder.dryRun ? t('admin.dryRun') : '',
+                    sent10: reminder.sent10d || 0,
+                    sent0: reminder.sent0d || 0,
+                    skipped: reminder.skipped || 0,
+                    failed: reminder.failed || 0,
+                  })
+                : te(reminder.error)}
+            </p>
+          )}
+        </section>
+      </div>
     </div>
   )
 }

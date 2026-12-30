@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { bindTextPopup, bindTextTooltip } from '../lib/escapeHtml'
+import { useLanguage, type MessageKey } from '../i18n'
+import { bindTextPopup, bindTextTooltip, escapeHtml } from '../lib/escapeHtml'
 import { cityFromAddress, valhallaTruckRoute, verifyAddress, type Coord } from '../lib/geo'
 
 interface TripRouteMapProps {
@@ -12,11 +13,10 @@ interface TripRouteMapProps {
   route?: Coord[]
 }
 
-function pinIcon(kind: 'origin' | 'destination') {
-  const label = kind === 'origin' ? 'Origin' : 'Destination'
+function pinIcon(kind: 'origin' | 'destination', label: string) {
   return L.divIcon({
     className: `route-pin route-pin-${kind}`,
-    html: `<span class="route-pin-marker" aria-hidden="true"></span><span class="route-pin-label">${label}</span>`,
+    html: `<span class="route-pin-marker" aria-hidden="true"></span><span class="route-pin-label">${escapeHtml(label)}</span>`,
     iconSize: [92, 46],
     iconAnchor: [46, 34],
   })
@@ -36,10 +36,11 @@ function hasRoadShape(route: Coord[] | undefined): route is Coord[] {
 }
 
 export function TripRouteMap({ origin, destination, from, to, route }: TripRouteMapProps) {
+  const { lang, t } = useLanguage()
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const layerRef = useRef<L.LayerGroup | null>(null)
-  const [note, setNote] = useState('Loading the truck road route…')
+  const [note, setNote] = useState<MessageKey>('map.loading')
 
   useEffect(() => {
     const node = containerRef.current
@@ -73,13 +74,13 @@ export function TripRouteMap({ origin, destination, from, to, route }: TripRoute
       const layers = layerRef.current
       if (!map || !layers) return
       layers.clearLayers()
-      setNote('Loading the truck road route…')
+      setNote('map.loading')
 
       const start = await resolvePoint(origin, from)
       const end = await resolvePoint(destination, to)
       if (cancelled || !mapRef.current || !layerRef.current) return
       if (!start || !end) {
-        setNote('Origin and destination pins will appear once both addresses can be located.')
+        setNote('map.needPins')
         return
       }
 
@@ -100,13 +101,13 @@ export function TripRouteMap({ origin, destination, from, to, route }: TripRoute
         smoothFactor: 1.2,
       }).addTo(layers)
       const originMarker = L.marker([start.lat, start.lon], {
-        icon: pinIcon('origin'),
-        title: 'Origin',
+        icon: pinIcon('origin', t('map.origin')),
+        title: t('map.origin'),
         keyboard: false,
       }).addTo(layers)
       const destinationMarker = L.marker([end.lat, end.lon], {
-        icon: pinIcon('destination'),
-        title: 'Destination',
+        icon: pinIcon('destination', t('map.destination')),
+        title: t('map.destination'),
         keyboard: false,
       }).addTo(layers)
       bindTextPopup(originMarker, origin)
@@ -116,29 +117,25 @@ export function TripRouteMap({ origin, destination, from, to, route }: TripRoute
 
       map.invalidateSize()
       map.fitBounds(L.latLngBounds(latLngs), { padding: [36, 36], maxZoom: 12 })
-      setNote(
-        path
-          ? 'Truck road route from origin to destination.'
-          : 'Road route unavailable. Showing origin and destination.',
-      )
+      setNote(path ? 'map.ready' : 'map.fallback')
     }
 
     void drawRoute()
     return () => {
       cancelled = true
     }
-  }, [destination, from, origin, route, to])
+  }, [destination, from, lang, origin, route, t, to])
 
   return (
     <section className="ledger-card trip-route-card overflow-hidden" aria-labelledby="traveled-lanes-heading">
       <div className="px-5 pt-5">
         <h2 id="traveled-lanes-heading" className="display text-3xl leading-none">
-          Traveled Lanes
+          {t('map.heading')}
         </h2>
-        <p className="mt-1 text-sm text-[#5d6b7a]">{note}</p>
+        <p className="mt-1 text-sm text-[#5d6b7a]">{t(note)}</p>
       </div>
       <div className="px-5 pb-5 pt-3">
-        <div ref={containerRef} className="trip-route-map" role="img" aria-label="Road map from origin to destination" />
+        <div ref={containerRef} className="trip-route-map" role="img" aria-label={t('map.aria')} />
       </div>
     </section>
   )

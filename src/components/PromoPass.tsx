@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import jsQR from 'jsqr'
 import QRCode from 'qrcode'
 import type { Role, UserAccount } from '../types'
+import { useLanguage } from '../i18n'
 import { isValidContact } from '../lib/contact'
 import { promoCodeFromText, redeemPromoAccount, samplePromoUrl, validatePromoCode } from '../lib/promo'
 import { createUser, findUser } from '../lib/storage'
@@ -9,10 +10,14 @@ import { createUser, findUser } from '../lib/storage'
 const FREE_PASS_USED_ERROR =
   'Your account has already used its one-time 30-day free pass. Please subscribe to continue.'
 
-const PROMO_ROLES: Array<{ role: Role; title: string; detail: string }> = [
-  { role: 'company_driver', title: 'Driver', detail: 'Company Driver, paid per mile' },
-  { role: 'owner_driver', title: 'Owner-Driver', detail: 'Run one truck and keep the trip net' },
-  { role: 'fleet_owner', title: 'Owner-Operator', detail: 'Fleet Owner with truck and driver tags' },
+const PROMO_ROLES: Array<{
+  role: Role
+  title: 'auth.roleDriver' | 'auth.roleOwnerDriver' | 'auth.roleOwnerOperator'
+  detail: 'auth.roleDriverDetail' | 'auth.roleOwnerDriverDetail' | 'auth.roleOwnerOperatorDetail'
+}> = [
+  { role: 'company_driver', title: 'auth.roleDriver', detail: 'auth.roleDriverDetail' },
+  { role: 'owner_driver', title: 'auth.roleOwnerDriver', detail: 'auth.roleOwnerDriverDetail' },
+  { role: 'fleet_owner', title: 'auth.roleOwnerOperator', detail: 'auth.roleOwnerOperatorDetail' },
 ]
 
 interface PromoPassProps {
@@ -38,6 +43,7 @@ async function decodeQrFromFile(file: File): Promise<string> {
 }
 
 export function PromoPass({ initialCode = '', onEnter, onCancel }: PromoPassProps) {
+  const { t, te } = useLanguage()
   const [step, setStep] = useState<'code' | 'role' | 'account'>('code')
   const [codeInput, setCodeInput] = useState(initialCode)
   const [acceptedCode, setAcceptedCode] = useState('')
@@ -190,16 +196,14 @@ export function PromoPass({ initialCode = '', onEnter, onCancel }: PromoPassProp
 
   return (
     <section className="ledger-card mt-6 p-5 sm:p-6">
-      <p className="paywall-kicker">30-Day Free Pass</p>
-      <h2 className="display text-4xl">Promo QR code</h2>
-      <p className="mt-2 text-[#5d6b7a]">
-        Scan or enter a MileLedger promo code to sign up or log in with 30 days of free access. Each account can use this pass once.
-      </p>
+      <p className="paywall-kicker">{t('promo.kicker')}</p>
+      <h2 className="display text-4xl">{t('promo.title')}</h2>
+      <p className="mt-2 text-[#5d6b7a]">{t('promo.body')}</p>
 
       {step === 'code' && (
         <div className="mt-5 grid gap-4">
           <label className="grid gap-1 text-sm font-semibold">
-            Promo code
+            {t('promo.code')}
             <input
               className="field"
               value={codeInput}
@@ -214,14 +218,14 @@ export function PromoPass({ initialCode = '', onEnter, onCancel }: PromoPassProp
             disabled={busy}
             onClick={() => void acceptCode(codeInput)}
           >
-            {busy ? 'Checking…' : 'Continue'}
+            {busy ? t('promo.checking') : t('auth.continue')}
           </button>
           <div className="grid gap-3 sm:grid-cols-2">
             <button type="button" className="btn-block btn-ghost w-full" onClick={() => void startCamera()}>
-              Scan with camera
+              {t('promo.scanCamera')}
             </button>
             <label className="btn-block btn-ghost w-full cursor-pointer text-center">
-              Upload QR image
+              {t('promo.uploadQr')}
               <input
                 className="sr-only"
                 type="file"
@@ -231,20 +235,20 @@ export function PromoPass({ initialCode = '', onEnter, onCancel }: PromoPassProp
             </label>
           </div>
           {cameraOn && (
-            <video ref={videoRef} className="promo-camera" muted playsInline aria-label="Promo QR camera preview" />
+            <video ref={videoRef} className="promo-camera" muted playsInline aria-label={t('promo.cameraAria')} />
           )}
           <a className="promo-sample" href={samplePromoUrl('FREE30')}>
             {sampleSvg ? (
               <img
-                alt="Sample FREE30 promo QR code"
+                alt={t('promo.sampleAlt')}
                 src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sampleSvg)}`}
               />
             ) : (
               <span className="promo-sample-placeholder" />
             )}
             <span>
-              <strong>Sample FREE30 QR</strong>
-              <span>Open this sample promo link to test the 30-day free pass.</span>
+              <strong>{t('promo.sampleTitle')}</strong>
+              <span>{t('promo.sampleBody')}</span>
             </span>
           </a>
         </div>
@@ -252,7 +256,7 @@ export function PromoPass({ initialCode = '', onEnter, onCancel }: PromoPassProp
 
       {step === 'role' && (
         <div className="mt-5 grid gap-3">
-          <p className="text-lg font-semibold">Are you a Driver, an Owner-Driver, or an Owner-Operator?</p>
+          <p className="text-lg font-semibold">{t('auth.roleQuestion')}</p>
           {PROMO_ROLES.map((option) => (
             <button
               key={option.role}
@@ -264,8 +268,8 @@ export function PromoPass({ initialCode = '', onEnter, onCancel }: PromoPassProp
                 setError('')
               }}
             >
-              <p className="display text-3xl">{option.title}</p>
-              <p className="mt-1 text-sm text-[#5d6b7a]">{option.detail}</p>
+              <p className="display text-3xl">{t(option.title)}</p>
+              <p className="mt-1 text-sm text-[#5d6b7a]">{t(option.detail)}</p>
             </button>
           ))}
         </div>
@@ -273,37 +277,34 @@ export function PromoPass({ initialCode = '', onEnter, onCancel }: PromoPassProp
 
       {step === 'account' && role && (
         <form className="mt-5 grid gap-4" onSubmit={(event) => void handleRedeem(event)}>
-          <p className="text-sm text-[#5d6b7a]">
-            Promo {acceptedCode} starts 30 days of free access. Sign up or log in with this email or phone. Each account
-            can redeem the free pass once.
-          </p>
+          <p className="text-sm text-[#5d6b7a]">{t('promo.redeemBody', { code: acceptedCode })}</p>
           <label className="grid gap-1 text-sm font-semibold">
-            Email / Phone
+            {t('auth.emailPhone')}
             <input
               className="field"
               value={contact}
               onChange={(event) => setContact(event.target.value)}
-              placeholder="you@company.com or 312-555-0148"
+              placeholder={t('auth.emailPhonePlaceholder')}
               autoComplete="username"
             />
           </label>
           <label className="grid gap-1 text-sm font-semibold">
-            Password
+            {t('auth.password')}
             <input
               className="field"
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              placeholder="Create a password"
+              placeholder={t('auth.createPassword')}
               autoComplete="new-password"
             />
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <button type="button" className="btn-block btn-ghost w-full" onClick={() => setStep('role')}>
-              Back
+              {t('auth.back')}
             </button>
             <button type="submit" className="btn-block btn-amber w-full" disabled={busy}>
-              {busy ? 'Creating account…' : 'Start 30-day free pass'}
+              {busy ? t('promo.creating') : t('promo.startPass')}
             </button>
           </div>
         </form>
@@ -311,11 +312,11 @@ export function PromoPass({ initialCode = '', onEnter, onCancel }: PromoPassProp
 
       {error && (
         <p className="mt-3 text-sm text-red-700" role="alert">
-          {error}
+          {te(error)}
         </p>
       )}
       <button type="button" className="mt-4 text-sm font-semibold text-[#5d6b7a]" onClick={onCancel}>
-        Back to Login
+        {t('promo.backToLogin')}
       </button>
     </section>
   )
