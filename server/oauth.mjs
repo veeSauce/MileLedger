@@ -9,7 +9,7 @@ import {
 import { isValidContact, normalizeContact } from './contact.mjs'
 import { sql } from './db.mjs'
 import { cookieSecureSuffix } from './cookies.mjs'
-import { lookupPromoCode, promoCodeFromText } from './promo.mjs'
+import { grantPromoIfEligible, lookupPromoCode, promoCodeFromText } from './promo.mjs'
 import { readXaiApiKey } from './xaiVision.mjs'
 
 const STATE_COOKIE = 'ml_oauth_state'
@@ -259,7 +259,9 @@ export async function createOauthAccount({ sub, email, role, promo }) {
   }
   const existing = await resolveOauthIdentity({ sub, email })
   if (existing.kind === 'existing') {
-    return { ok: true, account: existing.account, created: false }
+    const granted = await grantPromoIfEligible(existing.account, promo)
+    if (!granted.ok) return granted
+    return { ok: true, account: granted.account, created: false }
   }
   if (existing.kind === 'password_account') {
     return { ok: false, status: 409, error: existing.error }

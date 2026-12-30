@@ -68,5 +68,7 @@ assert.equal(vercel.rewrites[0].source, '/api/(.*)')
 assert.match(String(vercel.rewrites[0].destination), /^\/api\/index/)
 assert.equal(vercel.rewrites[1].destination, '/index.html')
 assert.equal(vercel.functions['api/index.js'].includeFiles, 'migrations/**')
+assert.equal(vercel.crons[0].path, '/api/cron/expiry-reminders')
+assert.equal(vercel.crons[0].schedule, '0 14 * * *')
 
 console.log(JSON.stringify({ ok: true, origin: vercelOrigin }))

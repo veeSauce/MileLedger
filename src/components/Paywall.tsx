@@ -41,6 +41,11 @@ export function Paywall({ user, access, notice, onLogout }: PaywallProps) {
             Your 30-day access expired on {formatAccessDate(access.accessExpiresAt)}. All your saved trips and defaults are safely preserved — pay $10 to renew for 30 days.
           </p>
         )}
+        {access?.promoRedeemed && !access.hasActiveAccess && (
+          <p className="mt-3 text-sm text-[#5d6b7a]">
+            Your account has already used its one-time 30-day free pass. Please subscribe to continue.
+          </p>
+        )}
         {notice && <p className="mt-3 text-sm text-[#5d6b7a]">{notice}</p>}
         {error && (
           <p className="mt-3 text-sm text-red-700" role="alert">

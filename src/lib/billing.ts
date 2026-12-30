@@ -6,6 +6,9 @@ export interface AccessState {
   accessExpiresAt: string | null
   accessSource?: string | null
   promoRedeemed?: boolean
+  subscriptionType?: string | null
+  trialStartedAt?: string | null
+  trialUsedAt?: string | null
   role?: string | null
   demo?: boolean
 }
@@ -31,6 +34,9 @@ export async function fetchAccess(): Promise<AccessState | null> {
       accessExpiresAt: typeof payload.accessExpiresAt === 'string' ? payload.accessExpiresAt : null,
       accessSource: typeof payload.accessSource === 'string' ? payload.accessSource : null,
       promoRedeemed: Boolean(payload.promoRedeemed),
+      subscriptionType: typeof payload.subscriptionType === 'string' ? payload.subscriptionType : null,
+      trialStartedAt: typeof payload.trialStartedAt === 'string' ? payload.trialStartedAt : null,
+      trialUsedAt: typeof payload.trialUsedAt === 'string' ? payload.trialUsedAt : null,
       role: typeof payload.role === 'string' ? payload.role : null,
       demo: Boolean(payload.demo),
     }
