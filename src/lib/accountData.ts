@@ -14,6 +14,7 @@ import {
   saveTrips,
   type CostStageDefaults,
 } from './storage'
+import { apiFetch } from './http'
 
 export interface AccountLedger {
   profile: CarrierProfile | null
@@ -53,7 +54,7 @@ function ledgerHasLocalData(ledger: AccountLedger): boolean {
 export async function pushAccountLedger(user: UserAccount, role: Role): Promise<void> {
   if (user.demo) return
   try {
-    await fetch('/api/account/data', {
+    await apiFetch('/api/account/data', {
       method: 'PUT',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -75,7 +76,7 @@ export async function pushCurrentLedger(): Promise<void> {
 export async function hydrateAccountLedger(user: UserAccount, role: Role): Promise<void> {
   if (user.demo) return
   try {
-    const response = await fetch('/api/account/data', { credentials: 'include' })
+    const response = await apiFetch('/api/account/data', { credentials: 'include' })
     if (!response.ok) return
     const payload = (await response.json()) as { ledger?: AccountLedger; empty?: boolean }
     const remote = payload.ledger

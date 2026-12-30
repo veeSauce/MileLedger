@@ -53,18 +53,26 @@ function trustForwardedHeaders(peer) {
   return false
 }
 
-function forwardedHops(req) {
-  return String(headerValue(req, 'x-forwarded-for') || '')
+function forwardedHops(req, headerName) {
+  return String(headerValue(req, headerName) || '')
     .split(',')
     .map((item) => normalizeIp(item))
     .filter(Boolean)
 }
 
+function rightmostHop(hops) {
+  return hops.length ? hops[hops.length - 1] : ''
+}
+
 export function trustedClientIp(req) {
   const peer = normalizeIp(req?.socket?.remoteAddress || req?.remoteAddress || '')
   if (!trustForwardedHeaders(peer)) return peer || 'local'
-  const hops = forwardedHops(req)
-  if (hops.length) return hops[hops.length - 1]
+  const vercelHops = forwardedHops(req, 'x-vercel-forwarded-for')
+  const vercelIp = rightmostHop(vercelHops)
+  if (vercelIp) return vercelIp
+  const hops = forwardedHops(req, 'x-forwarded-for')
+  const forwardedIp = rightmostHop(hops)
+  if (forwardedIp) return forwardedIp
   const realIp = normalizeIp(headerValue(req, 'x-real-ip'))
   if (realIp) return realIp
   return peer || 'local'
@@ -115,12 +123,30 @@ export async function assertAuthAllowed(req, contact) {
   const ipRow = await readBucket(`ip:${ip}`)
   const ipHits = parseHits(ipRow.hits).filter((stamp) => now - stamp < IP_WINDOW_MS)
   if (locked(ipRow, now) || ipHits.length >= IP_LIMIT) {
-    return { ok: false, status: 429, error: 'Too many login attempts. Please wait and try again.' }
+    const retryAfter = retryAfterSeconds(ipHits, IP_WINDOW_MS, now, ipRow.locked_until)
+    return {
+      ok: false,
+      status: 429,
+      error: 'Too many login attempts. Please wait and try again.',
+      limit: IP_LIMIT,
+      remaining: 0,
+      reset: Math.ceil((now + retryAfter * 1000) / 1000),
+      retryAfter,
+    }
   }
   if (account) {
     const accountRow = await readBucket(`account:${account}`)
     if (locked(accountRow, now)) {
-      return { ok: false, status: 429, error: 'Too many login attempts. Please wait and try again.' }
+      const retryAfter = retryAfterSeconds([], ACCOUNT_WINDOW_MS, now, accountRow.locked_until)
+      return {
+        ok: false,
+        status: 429,
+        error: 'Too many login attempts. Please wait and try again.',
+        limit: ACCOUNT_FAILURE_LIMIT,
+        remaining: 0,
+        reset: Math.ceil((now + retryAfter * 1000) / 1000),
+        retryAfter,
+      }
     }
   }
   ipHits.push(now)
@@ -129,7 +155,25 @@ export async function assertAuthAllowed(req, contact) {
     failures: ipRow.failures || 0,
     lockedUntil: ipRow.locked_until || null,
   })
-  return { ok: true, ip, account }
+  return {
+    ok: true,
+    ip,
+    account,
+    limit: IP_LIMIT,
+    remaining: Math.max(0, IP_LIMIT - ipHits.length),
+    reset: Math.ceil((now + IP_WINDOW_MS) / 1000),
+    retryAfter: 0,
+  }
+}
+
+function retryAfterSeconds(hits, windowMs, now, lockedUntil) {
+  if (lockedUntil) {
+    const lockedMs = new Date(lockedUntil).getTime() - now
+    if (lockedMs > 0) return Math.max(1, Math.ceil(lockedMs / 1000))
+  }
+  if (!hits.length) return Math.max(1, Math.ceil(windowMs / 1000))
+  const oldest = Math.min(...hits)
+  return Math.max(1, Math.ceil((oldest + windowMs - now) / 1000))
 }
 
 export async function recordAuthFailure(contact) {

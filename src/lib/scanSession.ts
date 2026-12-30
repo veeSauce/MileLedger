@@ -4,6 +4,8 @@ const DEMO_CONTACTS = new Set([
   'fleet@mileledger.demo',
 ])
 
+import { apiFetch } from './http'
+
 export interface ScanSessionResult {
   ok: boolean
   status: number
@@ -25,7 +27,7 @@ export async function openScanSession(input: {
   const demo = Boolean(input.demo) || DEMO_CONTACTS.has(input.contact.trim().toLowerCase())
   const path = demo ? '/api/session' : input.signup ? '/api/auth/signup' : '/api/auth/login'
   try {
-    const response = await fetch(path, {
+    const response = await apiFetch(path, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -67,7 +69,7 @@ export async function openScanSession(input: {
 
 export async function closeScanSession(): Promise<void> {
   try {
-    await fetch('/api/session', { method: 'DELETE', credentials: 'include' })
+    await apiFetch('/api/session', { method: 'DELETE', credentials: 'include' })
   } catch {
     // The local logout still clears the browser session.
   }

@@ -3,6 +3,7 @@ import { assertAuthAllowed, recordAuthFailure, recordAuthSuccess } from './authR
 import { issueSession, sameOriginRequest } from './session.mjs'
 import { readJson, sendJson } from './httpJson.mjs'
 import { lookupPromoCode, redeemPromoAccount } from './promo.mjs'
+import { sanitizePromoBody } from './security/sanitize.mjs'
 
 export async function handlePromoValidateRequest(req, res) {
   if (req.method !== 'POST') {
@@ -14,8 +15,9 @@ export async function handlePromoValidateRequest(req, res) {
     return
   }
   try {
-    const body = await readJson(req)
+    const body = sanitizePromoBody(await readJson(req))
     const allowed = await assertAuthAllowed(req, '')
+    res.rateLimit = allowed
     if (!allowed.ok) {
       sendJson(res, allowed.status, { ok: false, error: allowed.error })
       return
@@ -26,8 +28,11 @@ export async function handlePromoValidateRequest(req, res) {
       return
     }
     sendJson(res, 200, { ok: true, code: promo.code, days: promo.days })
-  } catch {
-    sendJson(res, 400, { ok: false, error: 'Could not check that promo code.' })
+  } catch (error) {
+    sendJson(res, error.status || 400, {
+      ok: false,
+      error: error.status === 413 ? 'Request is too large.' : error.publicMessage || 'Could not check that promo code.',
+    })
   }
 }
 
@@ -41,9 +46,10 @@ export async function handlePromoRedeemRequest(req, res) {
     return
   }
   try {
-    const body = await readJson(req)
+    const body = sanitizePromoBody(await readJson(req))
     const contact = String(body?.contact || '')
     const allowed = await assertAuthAllowed(req, contact)
+    res.rateLimit = allowed
     if (!allowed.ok) {
       sendJson(res, allowed.status, { ok: false, error: allowed.error })
       return
@@ -73,7 +79,10 @@ export async function handlePromoRedeemRequest(req, res) {
       },
       session.cookie,
     )
-  } catch {
-    sendJson(res, 400, { ok: false, error: 'Could not redeem that promo code.' })
+  } catch (error) {
+    sendJson(res, error.status || 400, {
+      ok: false,
+      error: error.status === 413 ? 'Request is too large.' : error.publicMessage || 'Could not redeem that promo code.',
+    })
   }
 }

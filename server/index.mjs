@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { handleApiRequest } from './apiRouter.mjs'
+import { applySecurityHeaders } from './security/headers.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const dist = join(root, 'dist')
@@ -34,6 +35,7 @@ const server = createServer((req, res) => {
     const path = req.url?.split('?')[0] || '/'
     const file = safeFile(path)
     const chosen = file && existsSync(file) && statSync(file).isFile() ? file : join(dist, 'index.html')
+    applySecurityHeaders(res)
     if (!existsSync(chosen)) {
       res.statusCode = 404
       res.end('Not found')

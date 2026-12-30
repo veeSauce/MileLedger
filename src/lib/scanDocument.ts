@@ -1,4 +1,5 @@
 import { downscaleImageFile, hashFile, PDF_PASSWORD_ERROR, validateClientFile } from './fileGuards'
+import { apiFetch } from './http'
 import { isPdfPasswordError, renderPdfForScan } from './ocr'
 
 export interface VisionScan {
@@ -89,7 +90,7 @@ export async function scanShippingDocument(
 
     let response: Response
     try {
-      response = await fetch('/api/scan-document', {
+      response = await apiFetch('/api/scan-document', {
         method: 'POST',
         credentials: 'include',
         headers: {

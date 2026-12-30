@@ -74,8 +74,10 @@ function extractJson(text) {
 
 function cleanField(value) {
   return String(value || '')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
+    .slice(0, 240)
 }
 
 export function parseGrossTripPrice(value) {
