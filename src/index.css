@@ -1164,3 +1164,106 @@ textarea {
   font-size: 0.78rem;
   font-weight: 700;
 }
+
+.admin-shell {
+  min-height: 100vh;
+  padding: 1.5rem;
+  display: grid;
+  gap: 1rem;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.admin-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: end;
+}
+
+.admin-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.admin-toggle {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.admin-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.admin-card {
+  padding: 1.2rem 1.15rem 1.15rem;
+}
+
+.admin-role-list {
+  margin: 1rem 0 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.admin-role-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.admin-role-list dt {
+  color: #5d6b7a;
+}
+
+.admin-role-list dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.admin-table-wrap {
+  margin-top: 0.9rem;
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.admin-table th,
+.admin-table td {
+  text-align: left;
+  padding: 0.55rem 0.4rem;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.admin-qr {
+  margin-top: 1rem;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  align-items: start;
+}
+
+.admin-qr img {
+  width: 12rem;
+  height: 12rem;
+  background: #fffdf8;
+  border: 1px solid var(--color-rule);
+  border-radius: 1rem;
+}
+
+@media (max-width: 640px) {
+  .admin-qr {
+    grid-template-columns: 1fr;
+  }
+}

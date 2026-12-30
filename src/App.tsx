@@ -5,6 +5,7 @@ import { LoginPage } from './components/LoginPage'
 import { Paywall } from './components/Paywall'
 import { hydrateAccountLedger } from './lib/accountData'
 import { fetchAccess, verifyCheckout, type AccessState } from './lib/billing'
+import { promoCodeFromSearch, redeemPromoForSession } from './lib/promo'
 import { closeScanSession, openScanSession } from './lib/scanSession'
 import { createUser, ensureDemoUsers, findUser, getSession, getUsers, setSession } from './lib/storage'
 
@@ -106,11 +107,16 @@ export default function App() {
           clearCheckoutParams()
         }
       }
+      const promo = promoCodeFromSearch()
+      if (promo && !user.demo) {
+        const redeemed = await redeemPromoForSession(promo)
+        if (!cancelled && !redeemed.ok && redeemed.error) setPaywallNotice(redeemed.error)
+      }
       const current = await fetchAccess()
       if (cancelled) return
       if (current) {
         setAccess(current)
-        if (!current.demo && !current.hasActiveAccess && !current.paidAt) {
+        if (!current.demo && !current.hasActiveAccess && !current.paidAt && !promo) {
           setPaywallNotice('Your MileLedger account is ready. Pay $10 for 30 days of access.')
         }
       }
@@ -164,6 +170,7 @@ export default function App() {
     url.searchParams.delete('oauth')
     url.searchParams.delete('oauth_error')
     url.searchParams.delete('provider')
+    if (url.pathname === '/login' || url.pathname === '/login/') url.pathname = '/'
     window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
   }
 

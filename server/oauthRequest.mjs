@@ -1,4 +1,5 @@
-import { accessPayload } from './access.mjs'
+import { accessPayload, getAccountByContact } from './access.mjs'
+import { grantPromoIfEligible } from './promo.mjs'
 import { readJson, sendJson } from './httpJson.mjs'
 import { sanitizePlainText, sanitizePromoCode, sanitizeRole, FIELD_LIMITS } from './security/sanitize.mjs'
 import {
@@ -127,7 +128,16 @@ async function finishOauth(res, { req, origin, identity, promo, linkContact }) {
     return
   }
   if (resolved.kind === 'existing') {
-    const session = issueSession(resolved.account.contact)
+    let account = resolved.account
+    if (promo) {
+      const granted = await grantPromoIfEligible(account, promo)
+      if (!granted.ok) {
+        redirect(res, failHome(origin, granted.error), [clearStateCookie(), clearPendingCookie()])
+        return
+      }
+      account = granted.account || (await getAccountByContact(account.contact)) || account
+    }
+    const session = issueSession(account.contact)
     redirect(res, `${origin}/?oauth=success`, [session.cookie, clearStateCookie(), clearPendingCookie()])
     return
   }

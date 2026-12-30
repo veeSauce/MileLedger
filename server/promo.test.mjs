@@ -55,6 +55,7 @@ const repeat = await redeemPromoAccount({
 })
 assert.equal(repeat.ok, false)
 assert.equal(repeat.status, 409)
+assert.equal(repeat.error, 'Your account has already used its one-time 30-day free pass. Please subscribe to continue.')
 
 const unpaidContact = `unpaid-${Date.now()}@example.com`
 const unpaid = await acceptLogin({ contact: unpaidContact, password: 'secret', signup: true, role: 'company_driver' })
@@ -65,8 +66,18 @@ const unpaidPromo = await redeemPromoAccount({
   password: 'secret',
   role: 'company_driver',
 })
-assert.equal(unpaidPromo.ok, false)
-assert.equal(unpaidPromo.status, 409)
+assert.equal(unpaidPromo.ok, true)
+assert.equal(unpaidPromo.account.promo_redeemed, true)
+assert.equal(unpaidPromo.account.subscription_type, 'trial')
+const unpaidRepeat = await redeemPromoAccount({
+  code: 'FREE30',
+  contact: unpaidContact,
+  password: 'secret',
+  role: 'company_driver',
+})
+assert.equal(unpaidRepeat.ok, false)
+assert.equal(unpaidRepeat.status, 409)
+assert.equal(unpaidRepeat.error, 'Your account has already used its one-time 30-day free pass. Please subscribe to continue.')
 
 await sql('update scan_accounts set access_expires_at = $1 where contact = $2', [
   '2026-12-01T00:00:00.000Z',

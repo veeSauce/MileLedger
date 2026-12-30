@@ -6,6 +6,9 @@ import { isValidContact } from '../lib/contact'
 import { promoCodeFromText, redeemPromoAccount, samplePromoUrl, validatePromoCode } from '../lib/promo'
 import { createUser, findUser } from '../lib/storage'
 
+const FREE_PASS_USED_ERROR =
+  'Your account has already used its one-time 30-day free pass. Please subscribe to continue.'
+
 const PROMO_ROLES: Array<{ role: Role; title: string; detail: string }> = [
   { role: 'company_driver', title: 'Driver', detail: 'Company Driver, paid per mile' },
   { role: 'owner_driver', title: 'Owner-Driver', detail: 'Run one truck and keep the trip net' },
@@ -165,19 +168,22 @@ export function PromoPass({ initialCode = '', onEnter, onCancel }: PromoPassProp
       setError('Enter an email or phone and a password of at least 4 characters.')
       return
     }
-    if (findUser(contact)) {
-      setError('This account already exists. Log in and renew with the $10 paywall.')
-      return
-    }
     setBusy(true)
     setError('')
     const redeemed = await redeemPromoAccount({ code: acceptedCode, contact, password, role })
     if (!redeemed.ok) {
       setBusy(false)
-      setError(redeemed.error || 'Could not redeem that promo code.')
+      setError(redeemed.error || FREE_PASS_USED_ERROR)
       return
     }
-    const user = await createUser({ contact, password, role })
+    const existing = findUser(contact)
+    const user =
+      existing ??
+      (await createUser({
+        contact,
+        password,
+        role: redeemed.role || role,
+      }))
     setBusy(false)
     onEnter(user)
   }
@@ -187,7 +193,7 @@ export function PromoPass({ initialCode = '', onEnter, onCancel }: PromoPassProp
       <p className="paywall-kicker">30-Day Free Pass</p>
       <h2 className="display text-4xl">Promo QR code</h2>
       <p className="mt-2 text-[#5d6b7a]">
-        Scan or enter a MileLedger promo code to start a new account with 30 days of free access.
+        Scan or enter a MileLedger promo code to sign up or log in with 30 days of free access. Each account can use this pass once.
       </p>
 
       {step === 'code' && (
@@ -268,8 +274,8 @@ export function PromoPass({ initialCode = '', onEnter, onCancel }: PromoPassProp
       {step === 'account' && role && (
         <form className="mt-5 grid gap-4" onSubmit={(event) => void handleRedeem(event)}>
           <p className="text-sm text-[#5d6b7a]">
-            Promo {acceptedCode} starts 30 days of free access. This email or phone becomes your permanent MileLedger
-            account.
+            Promo {acceptedCode} starts 30 days of free access. Sign up or log in with this email or phone. Each account
+            can redeem the free pass once.
           </p>
           <label className="grid gap-1 text-sm font-semibold">
             Email / Phone

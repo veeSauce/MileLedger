@@ -9,7 +9,7 @@ const DEMO_CONTACTS = new Set([
 ])
 
 const ACCOUNT_COLUMNS =
-  'id, contact, password_hash, paid_at, access_expires_at, last_stripe_session_id, role, access_source, promo_redeemed, google_sub, apple_sub, email_verified'
+  'id, contact, password_hash, paid_at, access_expires_at, last_stripe_session_id, role, access_source, promo_redeemed, google_sub, apple_sub, email_verified, trial_used_at, trial_started_at, subscription_type, expiry_reminder_10d_sent_for, expiry_reminder_0d_sent_for'
 
 function isDemoContact(contact) {
   return DEMO_CONTACTS.has(normalizeContact(contact))
@@ -40,6 +40,9 @@ export function accessPayload(account, contact) {
       accessExpiresAt: null,
       accessSource: null,
       promoRedeemed: false,
+      subscriptionType: null,
+      trialStartedAt: null,
+      trialUsedAt: null,
       role: account?.role || null,
       demo: true,
     }
@@ -52,10 +55,25 @@ export function accessPayload(account, contact) {
     paidAt: toIso(account?.paid_at),
     accessExpiresAt: toIso(account?.access_expires_at),
     accessSource: account?.access_source || null,
-    promoRedeemed: Boolean(account?.promo_redeemed),
+    promoRedeemed: Boolean(account?.promo_redeemed || account?.trial_used_at),
+    subscriptionType: account?.subscription_type || null,
+    trialStartedAt: toIso(account?.trial_started_at),
+    trialUsedAt: toIso(account?.trial_used_at),
     role: account?.role || null,
     demo: false,
   }
+}
+
+export function accountUsedFreePass(account) {
+  return Boolean(account?.promo_redeemed || account?.trial_used_at)
+}
+
+export function accountHasPaid(account) {
+  return Boolean(
+    account?.subscription_type === 'paid' ||
+      account?.access_source === 'stripe' ||
+      account?.last_stripe_session_id,
+  )
 }
 
 const ACCOUNT_LOOKUP_COLUMNS = {
@@ -110,9 +128,10 @@ export async function grantAccess(accountId, sessionId, now = new Date()) {
   const expires = new Date(now.getTime() + ACCESS_DAYS * 24 * 60 * 60 * 1000).toISOString()
   await sql(
     `update scan_accounts
-     set paid_at = $1, access_expires_at = $2, last_stripe_session_id = $3, access_source = $4
-     where id = $5`,
-    [paidAt, expires, sessionId, 'stripe', accountId],
+     set paid_at = $1, access_expires_at = $2, last_stripe_session_id = $3, access_source = $4,
+         subscription_type = $5
+     where id = $6`,
+    [paidAt, expires, sessionId, 'stripe', 'paid', accountId],
   )
   return getAccountById(accountId)
 }
@@ -122,9 +141,11 @@ export async function grantPromoAccess(accountId, now = new Date()) {
   const expires = new Date(now.getTime() + ACCESS_DAYS * 24 * 60 * 60 * 1000).toISOString()
   await sql(
     `update scan_accounts
-     set paid_at = $1, access_expires_at = $2, access_source = $3, promo_redeemed = true
-     where id = $4`,
-    [paidAt, expires, 'promo_qr', accountId],
+     set paid_at = $1, access_expires_at = $2, access_source = $3, promo_redeemed = true,
+         subscription_type = $4, trial_used_at = coalesce(trial_used_at, $1),
+         trial_started_at = coalesce(trial_started_at, $1)
+     where id = $5`,
+    [paidAt, expires, 'promo_qr', 'trial', accountId],
   )
   return getAccountById(accountId)
 }

@@ -24,7 +24,7 @@ export function promoCodeFromText(value: string): string {
 }
 
 export function samplePromoUrl(code = 'FREE30'): string {
-  const url = new URL(window.location.origin)
+  const url = new URL('/login', window.location.origin)
   url.searchParams.set('promo', code)
   return url.toString()
 }
@@ -113,6 +113,31 @@ export async function validatePromoCode(code: string): Promise<{ ok: boolean; co
     return { ok: true, code: String(payload.code || code) }
   } catch {
     return { ok: false, error: 'Could not check that promo code.' }
+  }
+}
+
+export async function redeemPromoForSession(code: string): Promise<{
+  ok: boolean
+  error?: string
+  hasActiveAccess?: boolean
+  promoRedeemed?: boolean
+}> {
+  try {
+    const response = await apiFetch('/api/promo/redeem', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    })
+    const payload = await readPayload(response)
+    if (!response.ok) return { ok: false, error: String(payload.error || 'Could not redeem that promo code.') }
+    return {
+      ok: true,
+      hasActiveAccess: Boolean(payload.hasActiveAccess),
+      promoRedeemed: Boolean(payload.promoRedeemed),
+    }
+  } catch {
+    return { ok: false, error: 'Could not redeem that promo code.' }
   }
 }
 

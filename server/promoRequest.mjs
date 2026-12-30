@@ -1,8 +1,8 @@
 import { accessPayload } from './access.mjs'
 import { assertAuthAllowed, recordAuthFailure, recordAuthSuccess } from './authRateLimit.mjs'
-import { issueSession, sameOriginRequest } from './session.mjs'
+import { issueSession, readSession, sameOriginRequest } from './session.mjs'
 import { readJson, sendJson } from './httpJson.mjs'
-import { lookupPromoCode, redeemPromoAccount } from './promo.mjs'
+import { lookupPromoCode, redeemPromoAccount, redeemPromoForContact } from './promo.mjs'
 import { sanitizePromoBody } from './security/sanitize.mjs'
 
 export async function handlePromoValidateRequest(req, res) {
@@ -47,6 +47,33 @@ export async function handlePromoRedeemRequest(req, res) {
   }
   try {
     const body = sanitizePromoBody(await readJson(req))
+    const existingSession = readSession(req)
+    if (existingSession && !body?.password) {
+      const allowed = await assertAuthAllowed(req, existingSession.contact)
+      res.rateLimit = allowed
+      if (!allowed.ok) {
+        sendJson(res, allowed.status, { ok: false, error: allowed.error })
+        return
+      }
+      const redeemed = await redeemPromoForContact(existingSession.contact, body?.code)
+      if (!redeemed.ok) {
+        sendJson(res, redeemed.status, { ok: false, error: redeemed.error })
+        return
+      }
+      const access = accessPayload(redeemed.account, existingSession.contact)
+      sendJson(res, 200, {
+        ok: true,
+        contact: existingSession.contact,
+        id: access.id,
+        role: access.role,
+        hasActiveAccess: access.hasActiveAccess,
+        paidAt: access.paidAt,
+        accessExpiresAt: access.accessExpiresAt,
+        accessSource: access.accessSource,
+        promoRedeemed: access.promoRedeemed,
+      })
+      return
+    }
     const contact = String(body?.contact || '')
     const allowed = await assertAuthAllowed(req, contact)
     res.rateLimit = allowed

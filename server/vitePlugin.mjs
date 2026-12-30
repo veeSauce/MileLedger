@@ -1,9 +1,9 @@
 import { handleApiRequest } from './apiRouter.mjs'
 import { applySecurityHeaders } from './security/headers.mjs'
 
-function attach(server) {
+function attach(server, { development = false } = {}) {
   server.middlewares.use((req, res, next) => {
-    applySecurityHeaders(res)
+    applySecurityHeaders(res, { development })
     void handleApiRequest(req, res).then((handled) => {
       if (!handled) next()
     }).catch(next)
@@ -13,7 +13,11 @@ function attach(server) {
 export function scanApiPlugin() {
   return {
     name: 'mileledger-scan-api',
-    configureServer: attach,
-    configurePreviewServer: attach,
+    configureServer(server) {
+      attach(server, { development: true })
+    },
+    configurePreviewServer(server) {
+      attach(server)
+    },
   }
 }

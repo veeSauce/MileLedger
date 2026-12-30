@@ -412,6 +412,14 @@ export function sanitizePromoBody(body) {
   }
 }
 
+export function sanitizeAdminLoginBody(body) {
+  const source = asObject(body) || {}
+  return {
+    username: source.username == null ? '' : sanitizePlainText(source.username, { max: FIELD_LIMITS.name, field: 'username' }),
+    password: source.password == null ? '' : sanitizePassword(source.password),
+  }
+}
+
 export function sanitizeScanExtraction(value) {
   const source = asObject(value) || {}
   const fromAddress = sanitizePlainText(source.fromAddress || source.origin || '', {
@@ -476,7 +484,8 @@ export function bodyLimitFor(path, method) {
     path === '/api/auth/login' ||
     path === '/api/auth/signup' ||
     path === '/api/session' ||
-    path === '/api/auth/oauth/complete'
+    path === '/api/auth/oauth/complete' ||
+    path === '/api/admin/login'
   ) {
     return BODY_LIMITS.auth
   }

@@ -30,6 +30,11 @@ Secrets are loaded from the environment. Do not commit `.env` files or API keys.
 | `MILELEDGER_GOOGLE_CLIENT_ID` / `MILELEDGER_GOOGLE_CLIENT_SECRET` | Google sign-in. |
 | `MILELEDGER_STRIPE_SECRET_KEY` | Stripe billing. `STRIPE_SECRET_KEY` is used as a fallback. |
 | `MILELEDGER_PUBLIC_ORIGIN` | Optional public site origin override. On Vercel the Google callback is built from `x-forwarded-host` and `x-forwarded-proto`. |
+| `MILELEDGER_ADMIN_USERNAME` | Hidden `/truck_extra` admin username. Required for admin login. |
+| `MILELEDGER_ADMIN_PASSWORD` | Hidden `/truck_extra` admin password. Required for admin login. |
+| `RESEND_API_KEY` | Optional Resend API key for 10-day and expiration-day reminder emails. |
+| `MILELEDGER_FROM_EMAIL` | Optional From address for reminder emails. Defaults to `MileLedger <onboarding@resend.dev>`. |
+| `CRON_SECRET` | Shared secret for `GET /api/cron/expiry-reminders`. The daily Vercel cron sends `Authorization: Bearer $CRON_SECRET`. |
 
 ## Deploy on Vercel with Neon Postgres
 
@@ -46,6 +51,11 @@ Use the free Vercel Hobby plan and a Neon Postgres database.
 | `MILELEDGER_GOOGLE_CLIENT_SECRET` | Yes, for Google sign-in. |
 | `MILELEDGER_XAI_API_KEY` | Yes, for document scanning. |
 | `MILELEDGER_STRIPE_SECRET_KEY` | Optional. Needed only for paid checkout. |
+| `MILELEDGER_ADMIN_USERNAME` | Optional. Required to open the hidden `/truck_extra` admin dashboard. |
+| `MILELEDGER_ADMIN_PASSWORD` | Optional. Required to open the hidden `/truck_extra` admin dashboard. |
+| `RESEND_API_KEY` | Optional. Sends renewal reminder emails through Resend. |
+| `MILELEDGER_FROM_EMAIL` | Optional. From address for reminder emails. |
+| `CRON_SECRET` | Optional. Required for the daily expiry-reminder cron. |
 
 `SESSION_SECRET` is recommended so login cookies stay valid across serverless instances. If Neon also provides `DATABASE_URL_UNPOOLED`, add it as well; migrations prefer the unpooled URL.
 

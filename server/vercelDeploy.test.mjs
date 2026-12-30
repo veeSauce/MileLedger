@@ -68,6 +68,8 @@ assert.equal(vercel.rewrites[0].source, '/api/(.*)')
 assert.match(String(vercel.rewrites[0].destination), /^\/api\/index/)
 assert.equal(vercel.rewrites[1].destination, '/index.html')
 assert.equal(vercel.functions['api/index.js'].includeFiles, 'migrations/**')
+assert.equal(vercel.crons[0].path, '/api/cron/expiry-reminders')
+assert.equal(vercel.crons[0].schedule, '0 14 * * *')
 assert.equal(vercel.headers[0].headers.some((header) => header.key === 'Content-Security-Policy'), true)
 assert.equal(vercel.headers[0].headers.some((header) => header.key === 'X-Content-Type-Options'), true)
 

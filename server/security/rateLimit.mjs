@@ -11,7 +11,7 @@ const WINDOWS = {
   read: { windowMs: 10 * 60 * 1000, ip: 120, user: 90 },
 }
 
-const HANDLER_LIMITED = new Set(['/api/auth/login', '/api/auth/signup', '/api/session'])
+const HANDLER_LIMITED = new Set(['/api/auth/login', '/api/auth/signup', '/api/session', '/api/admin/login'])
 
 function parseHits(value) {
   if (Array.isArray(value)) return value.map(Number).filter((stamp) => Number.isFinite(stamp))
@@ -44,6 +44,7 @@ async function writeBucket(bucket, hits) {
 export function classifyRoute(path, method) {
   const verb = String(method || 'GET').toUpperCase()
   if (path.startsWith('/api/auth/') || path === '/api/session') return 'auth'
+  if (path.startsWith('/api/admin/')) return 'auth'
   if (path === '/api/scan-document') return verb === 'GET' ? 'read' : 'scan'
   if (path.startsWith('/api/billing/')) return 'billing'
   if (path.startsWith('/api/promo/')) return 'promo'
@@ -82,6 +83,9 @@ async function takeBucket(bucket, limit, windowMs, now) {
 }
 
 export async function assertApiRateLimit(req, path) {
+  if (path === '/api/cron/expiry-reminders') {
+    return { ok: true, skipped: true }
+  }
   if (HANDLER_LIMITED.has(path) && String(req.method || 'GET').toUpperCase() !== 'GET') {
     return { ok: true, skipped: true }
   }

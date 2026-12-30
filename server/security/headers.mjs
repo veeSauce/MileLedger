@@ -14,6 +14,11 @@ export const CONTENT_SECURITY_POLICY = [
   "frame-src https://accounts.google.com https://checkout.stripe.com https://js.stripe.com",
 ].join('; ')
 
+export const DEVELOPMENT_CONTENT_SECURITY_POLICY = CONTENT_SECURITY_POLICY.replace(
+  "script-src 'self' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net",
+).replace("connect-src 'self'", "connect-src 'self' ws: wss:")
+
 export const SECURITY_HEADERS = {
   'Content-Security-Policy': CONTENT_SECURITY_POLICY,
   'X-Content-Type-Options': 'nosniff',
@@ -25,9 +30,12 @@ export const SECURITY_HEADERS = {
   'X-DNS-Prefetch-Control': 'off',
 }
 
-export function applySecurityHeaders(res) {
+export function applySecurityHeaders(res, { development = false } = {}) {
   if (!res || typeof res.setHeader !== 'function') return
-  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+  const headers = development
+    ? { ...SECURITY_HEADERS, 'Content-Security-Policy': DEVELOPMENT_CONTENT_SECURITY_POLICY }
+    : SECURITY_HEADERS
+  for (const [name, value] of Object.entries(headers)) {
     if (typeof res.getHeader === 'function' && res.getHeader(name)) continue
     res.setHeader(name, value)
   }

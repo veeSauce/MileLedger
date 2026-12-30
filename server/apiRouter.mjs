@@ -1,3 +1,9 @@
+import {
+  handleAdminLoginRequest,
+  handleAdminLogoutRequest,
+  handleAdminReminderRequest,
+  handleAdminStatsRequest,
+} from './adminRequest.mjs'
 import { handleAccountDataRequest } from './accountDataRequest.mjs'
 import { handleAuthRequest } from './authRequest.mjs'
 import {
@@ -13,6 +19,7 @@ import {
   handleOauthPendingRequest,
   handleOauthProvidersRequest,
 } from './oauthRequest.mjs'
+import { handleCronExpiryRemindersRequest } from './cronRequest.mjs'
 import { handlePromoRedeemRequest, handlePromoValidateRequest } from './promoRequest.mjs'
 import { handleScanRequest } from './scanDocument.mjs'
 import { assertSameOrigin } from './security/csrf.mjs'
@@ -258,6 +265,26 @@ async function dispatchApiRequest(req, res, path) {
   }
   if (path === '/api/account/data') {
     await handleAccountDataRequest(req, res)
+    return true
+  }
+  if (path === '/api/admin/login') {
+    await handleAdminLoginRequest(req, res)
+    return true
+  }
+  if (path === '/api/admin/logout') {
+    await handleAdminLogoutRequest(req, res)
+    return true
+  }
+  if (path === '/api/admin/stats') {
+    await handleAdminStatsRequest(req, res)
+    return true
+  }
+  if (path === '/api/admin/send-expiry-reminders') {
+    await handleAdminReminderRequest(req, res)
+    return true
+  }
+  if (path === '/api/cron/expiry-reminders') {
+    await handleCronExpiryRemindersRequest(req, res)
     return true
   }
   if (path.startsWith('/api/') || path === '/api') {
