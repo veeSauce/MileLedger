@@ -28,7 +28,7 @@ export const ru: Messages = {
   'store.ariaAppStore': 'Загрузить в App Store',
   'store.ariaGooglePlay': 'Доступно в Google Play',
   'store.qrAlt': 'QR-код {store}',
-  'store.caption': 'Отсканируйте, чтобы открыть MileLedger на телефоне · Нативные приложения скоро',
+  'store.caption': 'Отсканируйте, чтобы открыть ToraMile на телефоне · Нативные приложения скоро',
 
   'auth.signUp': 'Регистрация',
   'auth.login': 'Вход',
@@ -44,10 +44,10 @@ export const ru: Messages = {
   'auth.emailPhonePlaceholder': 'you@company.com или 312-555-0148',
   'auth.createPassword': 'Придумайте пароль',
   'auth.quickDemo': 'Быстрый демо-вход',
-  'auth.chooseGoogleRole': 'Выберите роль MileLedger, чтобы завершить вход через Google',
+  'auth.chooseGoogleRole': 'Выберите роль ToraMile, чтобы завершить вход через Google',
   'auth.roleQuestion': 'Вы водитель, водитель-владелец или владелец-оператор?',
   'auth.signupPrice':
-    '$10.00 за 30 дней доступа к MileLedger. Введите эл. почту или телефон и пароль, чтобы продолжить.',
+    '$10.00 за 30 дней доступа к ToraMile. Введите эл. почту или телефон и пароль, чтобы продолжить.',
   'auth.createAccount': 'Создать аккаунт',
   'auth.back': 'Назад',
   'auth.roleDriver': 'Водитель',
@@ -56,7 +56,7 @@ export const ru: Messages = {
   'auth.roleOwnerDriverDetail': 'Работаете на одном тягаче и оставляете чистый доход рейса',
   'auth.roleOwnerOperator': 'Владелец-оператор',
   'auth.roleOwnerOperatorDetail': 'Владелец автопарка с метками тягачей и водителей',
-  'auth.checkingAccess': 'Проверяем доступ к MileLedger…',
+  'auth.checkingAccess': 'Проверяем доступ к ToraMile…',
   'auth.loadingLedger': 'Загружаем сохранённые рейсы и настройки…',
 
   'role.companyDriver': 'Водитель компании',
@@ -65,9 +65,9 @@ export const ru: Messages = {
   'role.fleetOwnerOperator': 'Владелец автопарка / Владелец-оператор',
   'role.unassigned': 'Не назначено',
 
-  'paywall.title': 'Доступ к MileLedger на 30 дней ($10)',
+  'paywall.title': 'Доступ к ToraMile на 30 дней ($10)',
   'paywall.body':
-    '$10.00 за 30 дней доступа к MileLedger. Это разовый платёж без автопродления.',
+    '$10.00 за 30 дней доступа к ToraMile. Это разовый платёж без автопродления.',
   'paywall.expired':
     'Ваш 30-дневный доступ истёк {date}. Все сохранённые рейсы и настройки сохранены — оплатите $10, чтобы продлить ещё на 30 дней.',
   'paywall.freePassUsed':
@@ -76,12 +76,12 @@ export const ru: Messages = {
   'paywall.openingStripe': 'Открываем Stripe…',
   'paywall.logOut': 'Выйти',
   'paywall.checkoutCanceled': 'Оплата отменена. Вы можете заплатить $10, когда будете готовы.',
-  'paywall.accountReady': 'Ваш аккаунт MileLedger готов. Оплатите $10 за 30 дней доступа.',
+  'paywall.accountReady': 'Ваш аккаунт ToraMile готов. Оплатите $10 за 30 дней доступа.',
 
   'promo.kicker': 'Бесплатный пропуск на 30 дней',
   'promo.title': 'Промо QR-код',
   'promo.body':
-    'Отсканируйте или введите промокод MileLedger, чтобы зарегистрироваться или войти с 30 днями бесплатного доступа. Каждый аккаунт может использовать этот пропуск один раз.',
+    'Отсканируйте или введите промокод ToraMile, чтобы зарегистрироваться или войти с 30 днями бесплатного доступа. Каждый аккаунт может использовать этот пропуск один раз.',
   'promo.code': 'Промокод',
   'promo.checking': 'Проверяем…',
   'promo.scanCamera': 'Сканировать камерой',
@@ -183,7 +183,7 @@ export const ru: Messages = {
   'cost.reviewBol': 'Проверьте адреса, найденные в этой транспортной накладной.',
   'cost.reviewRate': 'Проверьте адреса, найденные в этом подтверждении ставки.',
   'cost.lookupHint':
-    'Адреса «Откуда» и «Куда» проверяются через OpenStreetMap, затем мили с грузом считаются по маршруту Valhalla OSM для американского коммерческого тягача с полуприцепом. Если запрос истекает по времени, MileLedger использует таблицу грузовых коридоров.',
+    'Адреса «Откуда» и «Куда» проверяются через OpenStreetMap, затем мили с грузом считаются по маршруту Valhalla OSM для американского коммерческого тягача с полуприцепом. Если запрос истекает по времени, ToraMile использует таблицу грузовых коридоров.',
   'cost.totalMilesEq': 'Всего миль = с грузом + порожние = {miles}',
   'cost.payRate': 'Ставка оплаты ($/миля)',
   'cost.tripPay': 'Оплата рейса',
@@ -353,7 +353,7 @@ export const ru: Messages = {
   'admin.password': 'Пароль',
   'admin.signingIn': 'Входим…',
   'admin.signInBtn': 'Войти',
-  'admin.kicker': 'Админка MileLedger',
+  'admin.kicker': 'Админка ToraMile',
   'admin.overview': 'Обзор аккаунтов',
   'admin.includeDemo': 'Включить демо-аккаунты',
   'admin.logOut': 'Выйти',
@@ -452,9 +452,9 @@ export const ru: Messages = {
   'error.stripeCheckout': 'Stripe не смог начать оплату. Попробуйте ещё раз.',
   'error.stripeUsed': 'Этот платёж уже использован для другого аккаунта.',
   'error.stripeUnverified': 'Этот платёж Stripe не удалось проверить.',
-  'error.payRenew': 'Оплатите $10, чтобы продлить доступ к MileLedger на 30 дней.',
+  'error.payRenew': 'Оплатите $10, чтобы продлить доступ к ToraMile на 30 дней.',
   'error.request': 'Не удалось выполнить этот запрос.',
-  'error.unreachable': 'Не удалось связаться с MileLedger. Попробуйте ещё раз.',
+  'error.unreachable': 'Не удалось связаться с ToraMile. Попробуйте ещё раз.',
   'error.tooManyLogins': 'Слишком много попыток входа. Подождите и попробуйте снова.',
   'error.tooManyRequests': 'Слишком много запросов. Подождите и попробуйте снова.',
   'error.tooManyScans': 'Слишком много сканирований. Подождите несколько минут и попробуйте снова.',

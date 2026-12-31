@@ -1,12 +1,13 @@
 import { isEmailContact } from './contact.mjs'
 import { sql } from './db.mjs'
+import { envTrimmed } from './env.mjs'
 import { isDemoContact } from './session.mjs'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-const DEFAULT_FROM = 'MileLedger <onboarding@resend.dev>'
+const DEFAULT_FROM = 'ToraMile <onboarding@resend.dev>'
 
 export function reminderAppUrl() {
-  const configured = String(process.env.MILELEDGER_PUBLIC_ORIGIN || '').trim().replace(/\/$/, '')
+  const configured = envTrimmed('TORAMILE_PUBLIC_ORIGIN', 'MILELEDGER_PUBLIC_ORIGIN').replace(/\/$/, '')
   if (configured) return configured
   const vercel = String(process.env.VERCEL_URL || '').trim().replace(/\/$/, '')
   if (vercel) return vercel.startsWith('http') ? vercel : `https://${vercel}`
@@ -16,7 +17,7 @@ export function reminderAppUrl() {
 export function readResendConfig() {
   return {
     apiKey: String(process.env.RESEND_API_KEY || '').trim(),
-    from: String(process.env.MILELEDGER_FROM_EMAIL || '').trim() || DEFAULT_FROM,
+    from: envTrimmed('TORAMILE_FROM_EMAIL', 'MILELEDGER_FROM_EMAIL') || DEFAULT_FROM,
   }
 }
 
@@ -57,15 +58,15 @@ function emailCopy(kind, expiresAt) {
   })
   if (kind === '10d') {
     return {
-      subject: 'Your MileLedger pass expires in 10 days',
-      text: `Your MileLedger pass expires on ${when}. Renew now to keep uninterrupted access: ${appUrl}`,
-      html: `<p>Your MileLedger pass expires on ${when}.</p><p>Renew now to keep uninterrupted access.</p><p><a href="${appUrl}">Open MileLedger and renew</a></p>`,
+      subject: 'Your ToraMile pass expires in 10 days',
+      text: `Your ToraMile pass expires on ${when}. Renew now to keep uninterrupted access: ${appUrl}`,
+      html: `<p>Your ToraMile pass expires on ${when}.</p><p>Renew now to keep uninterrupted access.</p><p><a href="${appUrl}">Open ToraMile and renew</a></p>`,
     }
   }
   return {
-    subject: 'Your MileLedger pass expires today — renew to continue',
-    text: `Your MileLedger pass expires today (${when}). Renew to continue using MileLedger: ${appUrl}`,
-    html: `<p>Your MileLedger pass expires today (${when}).</p><p>Renew to continue using MileLedger.</p><p><a href="${appUrl}">Open MileLedger and renew</a></p>`,
+    subject: 'Your ToraMile pass expires today — renew to continue',
+    text: `Your ToraMile pass expires today (${when}). Renew to continue using ToraMile: ${appUrl}`,
+    html: `<p>Your ToraMile pass expires today (${when}).</p><p>Renew to continue using ToraMile.</p><p><a href="${appUrl}">Open ToraMile and renew</a></p>`,
   }
 }
 

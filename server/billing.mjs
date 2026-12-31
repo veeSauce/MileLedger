@@ -5,10 +5,11 @@ import {
   getAccountByStripeSession,
   grantAccess,
 } from './access.mjs'
+import { envTrimmed } from './env.mjs'
 import { isDemoContact, readSession } from './session.mjs'
 
 export function readStripeSecret() {
-  return String(process.env.MILELEDGER_STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY || '').trim()
+  return envTrimmed('TORAMILE_STRIPE_SECRET_KEY', 'MILELEDGER_STRIPE_SECRET_KEY', 'STRIPE_SECRET_KEY')
 }
 
 function stripeBase() {
@@ -68,7 +69,7 @@ export async function requirePaidAccount(req) {
   const account = await getAccountByContact(session.contact)
   const access = accessPayload(account, session.contact)
   if (!access.hasActiveAccess) {
-    return { ok: false, status: 402, error: 'Pay $10 to renew 30 days of MileLedger access.' }
+    return { ok: false, status: 402, error: 'Pay $10 to renew 30 days of ToraMile access.' }
   }
   return { ok: true, session, account, access }
 }
@@ -89,7 +90,7 @@ export async function createCheckoutSession(req) {
     mode: 'payment',
     'line_items[0][price_data][currency]': 'usd',
     'line_items[0][price_data][unit_amount]': String(ACCESS_AMOUNT_CENTS),
-    'line_items[0][price_data][product_data][name]': 'MileLedger — 30-Day Access',
+    'line_items[0][price_data][product_data][name]': 'ToraMile — 30-Day Access',
     'line_items[0][quantity]': '1',
     client_reference_id: account.id,
     'metadata[userId]': account.id,

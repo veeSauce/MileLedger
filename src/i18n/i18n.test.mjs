@@ -13,17 +13,22 @@ function placeholders(value) {
 }
 
 for (const [lang, dict] of [
+  ['en', en],
   ['es', es],
   ['ru', ru],
   ['pa', pa],
 ]) {
   const keys = Object.keys(dict).sort()
-  assert.deepEqual(keys, englishKeys, `${lang} keys must match English`)
+  if (lang !== 'en') assert.deepEqual(keys, englishKeys, `${lang} keys must match English`)
   for (const key of englishKeys) {
     const source = en[key]
     const translated = dict[key]
     assert.equal(typeof translated, 'string', `${lang}.${key} must be a string`)
     assert.ok(translated.trim().length > 0, `${lang}.${key} must not be empty`)
+    assert.equal(translated.includes('MileLedger'), false, `${lang}.${key} must use the ToraMile name`)
+    if (source.includes('ToraMile')) {
+      assert.equal(translated.includes('ToraMile'), true, `${lang}.${key} must keep the ToraMile name`)
+    }
     assert.deepEqual(
       placeholders(translated),
       placeholders(source),

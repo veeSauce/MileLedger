@@ -120,6 +120,8 @@ assert.equal(expiredGate.status, 402)
 
 delete process.env.MILELEDGER_GOOGLE_CLIENT_ID
 delete process.env.MILELEDGER_GOOGLE_CLIENT_SECRET
+delete process.env.TORAMILE_GOOGLE_CLIENT_ID
+delete process.env.TORAMILE_GOOGLE_CLIENT_SECRET
 const missingStart = mockRes()
 await handleGoogleStartRequest(
   { method: 'GET', url: '/api/auth/google/start', headers: { host: '127.0.0.1:43123' } },

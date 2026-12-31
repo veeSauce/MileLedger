@@ -183,7 +183,7 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
       <header className="sticky top-0 z-20 border-b border-[#e4d8c4] bg-[#0f1c2e] text-[#f6f1e7]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div>
-            <p className="display text-3xl leading-none">MileLedger</p>
+            <p className="display text-3xl leading-none">ToraMile</p>
             <p className="text-sm text-[#d8c7a4]">
               {user.displayName}
               {user.demo

@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { cookieSecureSuffix } from './cookies.mjs'
 import { sql } from './db.mjs'
+import { envTrimmed, envValue } from './env.mjs'
 import { trustedClientIp } from './authRateLimit.mjs'
 import { readXaiApiKey } from './xaiVision.mjs'
 
@@ -47,19 +48,24 @@ function readCookie(header, name) {
   return ''
 }
 
+function adminUsername() {
+  return envTrimmed('TORAMILE_ADMIN_USERNAME', 'MILELEDGER_ADMIN_USERNAME')
+}
+
+function adminPassword() {
+  return envValue('TORAMILE_ADMIN_PASSWORD', 'MILELEDGER_ADMIN_PASSWORD')
+}
+
 export function adminCredentialsConfigured() {
-  return Boolean(
-    String(process.env.MILELEDGER_ADMIN_USERNAME || '').trim() &&
-      String(process.env.MILELEDGER_ADMIN_PASSWORD || ''),
-  )
+  return Boolean(adminUsername() && adminPassword())
 }
 
 export function verifyAdminCredentials(username, password) {
   if (!adminCredentialsConfigured()) {
     return { ok: false, status: 503, error: 'Admin login not configured' }
   }
-  const expectedUser = String(process.env.MILELEDGER_ADMIN_USERNAME || '').trim()
-  const expectedPass = String(process.env.MILELEDGER_ADMIN_PASSWORD || '')
+  const expectedUser = adminUsername()
+  const expectedPass = adminPassword()
   const userOk = secretsEqual(String(username || '').trim(), expectedUser)
   const passOk = secretsEqual(String(password || ''), expectedPass)
   if (!userOk || !passOk) {
@@ -102,7 +108,7 @@ export function readAdminSession(req) {
   const expires = Number(payload.slice(split + 1))
   if (!username || !Number.isFinite(expires) || expires <= Date.now()) return null
   if (!adminCredentialsConfigured()) return null
-  if (!secretsEqual(username, String(process.env.MILELEDGER_ADMIN_USERNAME || '').trim())) return null
+  if (!secretsEqual(username, adminUsername())) return null
   return { username }
 }
 

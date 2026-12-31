@@ -11,7 +11,7 @@ export async function handlePromoValidateRequest(req, res) {
     return
   }
   if (!sameOriginRequest(req)) {
-    sendJson(res, 403, { ok: false, error: 'Open MileLedger to use a promo code.' })
+    sendJson(res, 403, { ok: false, error: 'Open ToraMile to use a promo code.' })
     return
   }
   try {
@@ -42,7 +42,7 @@ export async function handlePromoRedeemRequest(req, res) {
     return
   }
   if (!sameOriginRequest(req)) {
-    sendJson(res, 403, { ok: false, error: 'Open MileLedger to use a promo code.' })
+    sendJson(res, 403, { ok: false, error: 'Open ToraMile to use a promo code.' })
     return
   }
   try {
