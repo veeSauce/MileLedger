@@ -38,11 +38,16 @@ assert.equal(active.hasActiveAccess, true)
 const demo = accessPayload(null, 'fleet@mileledger.demo')
 assert.equal(demo.hasActiveAccess, true)
 assert.equal(demo.demo, true)
+const demoAlias = accessPayload(null, 'fleet@toramile.demo')
+assert.equal(demoAlias.hasActiveAccess, true)
+assert.equal(demoAlias.demo, true)
 
 const previousKey = process.env.MILELEDGER_STRIPE_SECRET_KEY
+const previousToramileKey = process.env.TORAMILE_STRIPE_SECRET_KEY
 const previousFallback = process.env.STRIPE_SECRET_KEY
 const previousBase = process.env.STRIPE_API_BASE
 delete process.env.MILELEDGER_STRIPE_SECRET_KEY
+delete process.env.TORAMILE_STRIPE_SECRET_KEY
 delete process.env.STRIPE_SECRET_KEY
 assert.equal(readStripeSecret(), '')
 
@@ -56,11 +61,17 @@ const missingKey = await createCheckoutSession(req)
 assert.equal(missingKey.ok, false)
 assert.equal(missingKey.error, 'Stripe payment key is not configured yet.')
 
+let checkoutBody = ''
 const stripe = createServer((request, response) => {
   const url = new URL(request.url || '/', 'http://127.0.0.1')
   response.setHeader('Content-Type', 'application/json')
   if (request.method === 'POST' && url.pathname === '/v1/checkout/sessions') {
-    response.end(JSON.stringify({ id: 'cs_test_paid', url: 'https://checkout.stripe.test/pay' }))
+    const chunks = []
+    request.on('data', (chunk) => chunks.push(chunk))
+    request.on('end', () => {
+      checkoutBody = Buffer.concat(chunks).toString('utf8')
+      response.end(JSON.stringify({ id: 'cs_test_paid', url: 'https://checkout.stripe.test/pay' }))
+    })
     return
   }
   if (request.method === 'GET' && url.pathname === '/v1/checkout/sessions/cs_test_paid') {
@@ -109,6 +120,8 @@ process.env.STRIPE_API_BASE = `http://127.0.0.1:${stripePort}`
 const checkout = await createCheckoutSession(req)
 assert.equal(checkout.ok, true)
 assert.equal(checkout.url, 'https://checkout.stripe.test/pay')
+assert.match(checkoutBody, /ToraMile/)
+assert.equal(checkoutBody.includes('MileLedger'), false)
 
 const unpaidVerify = await verifyCheckoutSession(req, 'cs_test_unpaid')
 assert.equal(unpaidVerify.ok, false)
@@ -151,6 +164,8 @@ await closeDb()
 
 if (previousKey == null) delete process.env.MILELEDGER_STRIPE_SECRET_KEY
 else process.env.MILELEDGER_STRIPE_SECRET_KEY = previousKey
+if (previousToramileKey == null) delete process.env.TORAMILE_STRIPE_SECRET_KEY
+else process.env.TORAMILE_STRIPE_SECRET_KEY = previousToramileKey
 if (previousFallback == null) delete process.env.STRIPE_SECRET_KEY
 else process.env.STRIPE_SECRET_KEY = previousFallback
 if (previousBase == null) delete process.env.STRIPE_API_BASE

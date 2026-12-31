@@ -1,3 +1,4 @@
+import { envTrimmed } from './env.mjs'
 import {
   MAX_OUTPUT_TOKENS,
   costFromUsage,
@@ -11,9 +12,7 @@ const XAI_URL = 'https://api.x.ai/v1/chat/completions'
 const MODEL = 'grok-4.3'
 
 export function readXaiApiKey() {
-  const preferred = String(process.env.MILELEDGER_XAI_API_KEY || '').trim()
-  if (preferred) return preferred
-  return String(process.env.XAI_API_KEY || '').trim()
+  return envTrimmed('TORAMILE_XAI_API_KEY', 'MILELEDGER_XAI_API_KEY', 'XAI_API_KEY')
 }
 
 export const ADDRESS_ERROR =

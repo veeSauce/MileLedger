@@ -70,7 +70,7 @@ export function AdminPage() {
     meta.content = 'noindex, nofollow'
     document.head.appendChild(meta)
     const previousTitle = document.title
-    document.title = 'MileLedger'
+    document.title = 'ToraMile'
     return () => {
       meta.remove()
       document.title = previousTitle
@@ -157,7 +157,7 @@ export function AdminPage() {
         <AppBanner />
         <div className="paywall-shell-body">
           <section className="ledger-card paywall-card" aria-labelledby="admin-login-title">
-            <p className="paywall-kicker">MileLedger</p>
+            <p className="paywall-kicker">ToraMile</p>
             <h1 id="admin-login-title" className="display text-4xl">
               {t('admin.signIn')}
             </h1>
@@ -199,7 +199,7 @@ export function AdminPage() {
   return (
     <div className="admin-page">
       <AppBanner>
-        <p className="app-banner-name">MileLedger</p>
+        <p className="app-banner-name">ToraMile</p>
       </AppBanner>
       <div className="admin-shell">
         <header className="admin-header">
@@ -293,7 +293,7 @@ export function AdminPage() {
                 type="button"
                 className="btn-block btn-primary"
                 disabled={!qrPng}
-                onClick={() => download('mileledger-free30.png', qrPng)}
+                onClick={() => download('toramile-free30.png', qrPng)}
               >
                 {t('admin.downloadPng')}
               </button>
@@ -301,7 +301,7 @@ export function AdminPage() {
                 type="button"
                 className="btn-block btn-ghost"
                 disabled={!qrSvg}
-                onClick={() => download('mileledger-free30.svg', `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`)}
+                onClick={() => download('toramile-free30.svg', `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`)}
               >
                 {t('admin.downloadSvg')}
               </button>

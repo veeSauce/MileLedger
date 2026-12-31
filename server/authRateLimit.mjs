@@ -1,5 +1,6 @@
 import { normalizeContact } from './contact.mjs'
 import { sql } from './db.mjs'
+import { envValue } from './env.mjs'
 
 const IP_WINDOW_MS = 10 * 60 * 1000
 const IP_LIMIT = 20
@@ -22,7 +23,7 @@ function normalizeIp(value) {
 
 function trustedProxySet() {
   return new Set(
-    String(process.env.MILELEDGER_TRUSTED_PROXIES || '')
+    envValue('TORAMILE_TRUSTED_PROXIES', 'MILELEDGER_TRUSTED_PROXIES')
       .split(',')
       .map((item) => normalizeIp(item))
       .filter(Boolean),
@@ -48,7 +49,7 @@ function publishedHost() {
 function trustForwardedHeaders(peer) {
   if (peer && trustedProxySet().has(peer)) return true
   const publishedOrFlag =
-    publishedHost() || String(process.env.MILELEDGER_TRUST_PROXY || '') === '1'
+    publishedHost() || envValue('TORAMILE_TRUST_PROXY', 'MILELEDGER_TRUST_PROXY') === '1'
   if (publishedOrFlag && (!peer || isPrivateOrLoopback(peer))) return true
   return false
 }

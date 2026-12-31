@@ -168,8 +168,10 @@ function assert(condition, message) {
 const { server, url } = await listen()
 const previousKey = process.env.XAI_API_KEY
 const previousMileledgerKey = process.env.MILELEDGER_XAI_API_KEY
+const previousToramileKey = process.env.TORAMILE_XAI_API_KEY
 delete process.env.XAI_API_KEY
 delete process.env.MILELEDGER_XAI_API_KEY
+delete process.env.TORAMILE_XAI_API_KEY
 await resetScanGuards()
 resetSessions()
 await resetAuthRateLimits()
@@ -190,6 +192,7 @@ try {
       '-e',
       `process.env.XAI_API_KEY = 'old-shared-key';
        process.env.MILELEDGER_XAI_API_KEY = 'shared-session-key';
+       delete process.env.TORAMILE_XAI_API_KEY;
        const { issueSession } = await import('./server/session.mjs');
        process.stdout.write(issueSession('owner@mileledger.demo').cookie.split(';')[0]);`,
     ],
@@ -201,6 +204,7 @@ try {
     'a session cookie should verify in another process when the API key is set',
   )
   delete process.env.MILELEDGER_XAI_API_KEY
+  delete process.env.TORAMILE_XAI_API_KEY
   assert(readXaiApiKey() === 'old-shared-key', 'the old xAI key should be used when the MileLedger key is unset')
   delete process.env.XAI_API_KEY
 
@@ -719,6 +723,8 @@ try {
   else delete process.env.XAI_API_KEY
   if (previousMileledgerKey) process.env.MILELEDGER_XAI_API_KEY = previousMileledgerKey
   else delete process.env.MILELEDGER_XAI_API_KEY
+  if (previousToramileKey) process.env.TORAMILE_XAI_API_KEY = previousToramileKey
+  else delete process.env.TORAMILE_XAI_API_KEY
   delete process.env.XAI_MAX_COST_PER_SCAN_USD
   delete process.env.XAI_DAILY_SPEND_LIMIT_USD
   await resetSpendState()

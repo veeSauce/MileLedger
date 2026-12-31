@@ -34,7 +34,7 @@ export function Paywall({ user, access, notice, onLogout }: PaywallProps) {
       <AppBanner />
       <div className="paywall-shell-body">
         <section className="ledger-card paywall-card" aria-labelledby="paywall-title">
-          <p className="paywall-kicker">MileLedger</p>
+          <p className="paywall-kicker">ToraMile</p>
           <h1 id="paywall-title" className="display text-4xl">
             {t('paywall.title')}
           </h1>

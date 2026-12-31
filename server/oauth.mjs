@@ -9,6 +9,7 @@ import {
 import { isValidContact, normalizeContact } from './contact.mjs'
 import { sql } from './db.mjs'
 import { cookieSecureSuffix } from './cookies.mjs'
+import { envTrimmed, envValue } from './env.mjs'
 import { grantPromoIfEligible, lookupPromoCode, promoCodeFromText } from './promo.mjs'
 import { readXaiApiKey } from './xaiVision.mjs'
 
@@ -89,15 +90,15 @@ export function requestPublicOrigin(req) {
           : 'https'
     return `${proto}://${host}`
   }
-  const configured = String(process.env.MILELEDGER_PUBLIC_ORIGIN || '').replace(/\/$/, '')
+  const configured = envValue('TORAMILE_PUBLIC_ORIGIN', 'MILELEDGER_PUBLIC_ORIGIN').replace(/\/$/, '')
   if (configured) return configured
   return 'http://127.0.0.1:43123'
 }
 
 export function googleConfigured() {
   return Boolean(
-    String(process.env.MILELEDGER_GOOGLE_CLIENT_ID || '').trim() &&
-      String(process.env.MILELEDGER_GOOGLE_CLIENT_SECRET || '').trim(),
+    envTrimmed('TORAMILE_GOOGLE_CLIENT_ID', 'MILELEDGER_GOOGLE_CLIENT_ID') &&
+      envTrimmed('TORAMILE_GOOGLE_CLIENT_SECRET', 'MILELEDGER_GOOGLE_CLIENT_SECRET'),
   )
 }
 
@@ -163,7 +164,7 @@ export function clearPendingCookie() {
 export function googleStartUrl({ origin, state }) {
   const redirectUri = `${origin}/api/auth/google/callback`
   const params = new URLSearchParams({
-    client_id: String(process.env.MILELEDGER_GOOGLE_CLIENT_ID || '').trim(),
+    client_id: envTrimmed('TORAMILE_GOOGLE_CLIENT_ID', 'MILELEDGER_GOOGLE_CLIENT_ID'),
     redirect_uri: redirectUri,
     response_type: 'code',
     scope: 'openid email profile',
@@ -177,8 +178,8 @@ export function googleStartUrl({ origin, state }) {
 export async function exchangeGoogleCode({ code, origin }) {
   const body = new URLSearchParams({
     code,
-    client_id: String(process.env.MILELEDGER_GOOGLE_CLIENT_ID || '').trim(),
-    client_secret: String(process.env.MILELEDGER_GOOGLE_CLIENT_SECRET || '').trim(),
+    client_id: envTrimmed('TORAMILE_GOOGLE_CLIENT_ID', 'MILELEDGER_GOOGLE_CLIENT_ID'),
+    client_secret: envTrimmed('TORAMILE_GOOGLE_CLIENT_SECRET', 'MILELEDGER_GOOGLE_CLIENT_SECRET'),
     redirect_uri: `${origin}/api/auth/google/callback`,
     grant_type: 'authorization_code',
   })

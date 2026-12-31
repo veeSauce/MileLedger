@@ -35,7 +35,7 @@ export async function handleAdminLoginRequest(req, res) {
     return
   }
   if (!sameOriginRequest(req)) {
-    sendJson(res, 403, { ok: false, error: 'Open MileLedger to sign in as admin.' })
+    sendJson(res, 403, { ok: false, error: 'Open ToraMile to sign in as admin.' })
     return
   }
   if (!adminCredentialsConfigured()) {
@@ -71,7 +71,7 @@ export async function handleAdminLogoutRequest(req, res) {
     return
   }
   if (!sameOriginRequest(req)) {
-    sendJson(res, 403, { ok: false, error: 'Open MileLedger to sign out of admin.' })
+    sendJson(res, 403, { ok: false, error: 'Open ToraMile to sign out of admin.' })
     return
   }
   sendJson(res, 200, { ok: true }, clearAdminSessionCookie(req))
@@ -102,7 +102,7 @@ export async function handleAdminReminderRequest(req, res) {
     return
   }
   if (!sameOriginRequest(req)) {
-    sendJson(res, 403, { ok: false, error: 'Open MileLedger to run reminders.' })
+    sendJson(res, 403, { ok: false, error: 'Open ToraMile to run reminders.' })
     return
   }
   const admin = requireAdmin(req)

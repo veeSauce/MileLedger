@@ -54,5 +54,5 @@ const server = createServer((req, res) => {
 })
 
 server.listen(port, '0.0.0.0', () => {
-  console.log(`MileLedger listening on ${port}`)
+  console.log(`ToraMile listening on ${port}`)
 })

@@ -30,8 +30,12 @@ function cookieFrom(response) {
 
 const previousUser = process.env.MILELEDGER_ADMIN_USERNAME
 const previousPass = process.env.MILELEDGER_ADMIN_PASSWORD
+const previousToramileUser = process.env.TORAMILE_ADMIN_USERNAME
+const previousToramilePass = process.env.TORAMILE_ADMIN_PASSWORD
 delete process.env.MILELEDGER_ADMIN_USERNAME
 delete process.env.MILELEDGER_ADMIN_PASSWORD
+delete process.env.TORAMILE_ADMIN_USERNAME
+delete process.env.TORAMILE_ADMIN_PASSWORD
 
 await resetAuthRateLimits()
 const missingConfig = await POST(jsonRequest('/api/admin/login', { username: 'admin', password: 'secret' }))
@@ -129,5 +133,9 @@ if (previousUser) process.env.MILELEDGER_ADMIN_USERNAME = previousUser
 else delete process.env.MILELEDGER_ADMIN_USERNAME
 if (previousPass) process.env.MILELEDGER_ADMIN_PASSWORD = previousPass
 else delete process.env.MILELEDGER_ADMIN_PASSWORD
+if (previousToramileUser) process.env.TORAMILE_ADMIN_USERNAME = previousToramileUser
+else delete process.env.TORAMILE_ADMIN_USERNAME
+if (previousToramilePass) process.env.TORAMILE_ADMIN_PASSWORD = previousToramilePass
+else delete process.env.TORAMILE_ADMIN_PASSWORD
 await closeDb()
 console.log(JSON.stringify({ ok: true, roles: stats.roles.total }))

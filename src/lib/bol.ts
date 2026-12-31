@@ -52,7 +52,7 @@ export async function renderBolPreset(preset: BolPreset): Promise<File> {
   ctx.font = '28px "Times New Roman", serif'
   ctx.fillText('STRAIGHT BILL OF LADING — ORIGINAL — NOT NEGOTIABLE', 80, 178)
   ctx.fillText(`PRO NUMBER  ${preset.proNumber}`, 80, 230)
-  ctx.fillText('CARRIER  MileLedger Demo Freight LLC', 80, 274)
+  ctx.fillText('CARRIER  ToraMile Demo Freight LLC', 80, 274)
 
   ctx.fillStyle = '#d4920b'
   ctx.fillRect(80, 310, 1040, 8)
@@ -78,7 +78,7 @@ export async function renderBolPreset(preset: BolPreset): Promise<File> {
   ctx.fillText('SPECIAL INSTRUCTIONS  Keep BOL with the load. Count and seal on arrival.', 80, 890)
   ctx.fillText('SHIPPER SIGNATURE  ______________________     DATE  __________', 80, 1020)
   ctx.fillText('CARRIER SIGNATURE  ______________________     DATE  __________', 80, 1080)
-  ctx.fillText('This sample document is for MileLedger OCR testing.', 80, 1480)
+  ctx.fillText('This sample document is for ToraMile OCR testing.', 80, 1480)
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((value) => {
