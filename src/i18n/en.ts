@@ -26,7 +26,7 @@ export const en = {
   'store.ariaAppStore': 'Download on the App Store',
   'store.ariaGooglePlay': 'Get it on Google Play',
   'store.qrAlt': '{store} QR code',
-  'store.caption': 'Scan to open MileLedger on mobile · Native apps coming soon',
+  'store.caption': 'Scan to open ToraMile on mobile · Native apps coming soon',
 
   'auth.signUp': 'Sign Up',
   'auth.login': 'Login',
@@ -42,10 +42,10 @@ export const en = {
   'auth.emailPhonePlaceholder': 'you@company.com or 312-555-0148',
   'auth.createPassword': 'Create a password',
   'auth.quickDemo': 'Quick demo login',
-  'auth.chooseGoogleRole': 'Choose your MileLedger role to finish signing in with Google',
+  'auth.chooseGoogleRole': 'Choose your ToraMile role to finish signing in with Google',
   'auth.roleQuestion': 'Are you a Driver, an Owner-Driver, or an Owner-Operator?',
   'auth.signupPrice':
-    '$10.00 for 30 days of MileLedger access. Enter your email or phone and a password to continue.',
+    '$10.00 for 30 days of ToraMile access. Enter your email or phone and a password to continue.',
   'auth.createAccount': 'Create account',
   'auth.back': 'Back',
   'auth.roleDriver': 'Driver',
@@ -54,7 +54,7 @@ export const en = {
   'auth.roleOwnerDriverDetail': 'Run one truck and keep the trip net',
   'auth.roleOwnerOperator': 'Owner-Operator',
   'auth.roleOwnerOperatorDetail': 'Fleet Owner with truck and driver tags',
-  'auth.checkingAccess': 'Checking MileLedger access…',
+  'auth.checkingAccess': 'Checking ToraMile access…',
   'auth.loadingLedger': 'Loading your saved trips and defaults…',
 
   'role.companyDriver': 'Company Driver',
@@ -63,8 +63,8 @@ export const en = {
   'role.fleetOwnerOperator': 'Fleet Owner / Owner-Operator',
   'role.unassigned': 'Unassigned',
 
-  'paywall.title': 'MileLedger 30-Day Access ($10)',
-  'paywall.body': '$10.00 for 30 days of MileLedger access. This is a one-time payment, with no auto-renewal.',
+  'paywall.title': 'ToraMile 30-Day Access ($10)',
+  'paywall.body': '$10.00 for 30 days of ToraMile access. This is a one-time payment, with no auto-renewal.',
   'paywall.expired':
     'Your 30-day access expired on {date}. All your saved trips and defaults are safely preserved — pay $10 to renew for 30 days.',
   'paywall.freePassUsed':
@@ -73,12 +73,12 @@ export const en = {
   'paywall.openingStripe': 'Opening Stripe…',
   'paywall.logOut': 'Log Out',
   'paywall.checkoutCanceled': 'Checkout was canceled. You can pay $10 when you are ready.',
-  'paywall.accountReady': 'Your MileLedger account is ready. Pay $10 for 30 days of access.',
+  'paywall.accountReady': 'Your ToraMile account is ready. Pay $10 for 30 days of access.',
 
   'promo.kicker': '30-Day Free Pass',
   'promo.title': 'Promo QR code',
   'promo.body':
-    'Scan or enter a MileLedger promo code to sign up or log in with 30 days of free access. Each account can use this pass once.',
+    'Scan or enter a ToraMile promo code to sign up or log in with 30 days of free access. Each account can use this pass once.',
   'promo.code': 'Promo code',
   'promo.checking': 'Checking…',
   'promo.scanCamera': 'Scan with camera',
@@ -178,7 +178,7 @@ export const en = {
   'cost.reviewBol': 'Review the addresses found on this bill of lading.',
   'cost.reviewRate': 'Review the addresses found on this rate confirmation.',
   'cost.lookupHint':
-    'From and To are checked with an OpenStreetMap address lookup, then loaded miles use a truck-friendly Valhalla OSM route for a US commercial semi. If that lookup times out, MileLedger falls back to its freight lane table.',
+    'From and To are checked with an OpenStreetMap address lookup, then loaded miles use a truck-friendly Valhalla OSM route for a US commercial semi. If that lookup times out, ToraMile falls back to its freight lane table.',
   'cost.totalMilesEq': 'Total miles = loaded + deadhead = {miles}',
   'cost.payRate': 'Pay rate ($/mile)',
   'cost.tripPay': 'Trip pay',
@@ -348,7 +348,7 @@ export const en = {
   'admin.password': 'Password',
   'admin.signingIn': 'Signing in…',
   'admin.signInBtn': 'Sign in',
-  'admin.kicker': 'MileLedger admin',
+  'admin.kicker': 'ToraMile admin',
   'admin.overview': 'Account overview',
   'admin.includeDemo': 'Include demo accounts',
   'admin.logOut': 'Log out',
@@ -442,9 +442,9 @@ export const en = {
   'error.stripeCheckout': 'Stripe could not start checkout. Try again.',
   'error.stripeUsed': 'That payment was already used for another account.',
   'error.stripeUnverified': 'That Stripe payment could not be verified.',
-  'error.payRenew': 'Pay $10 to renew 30 days of MileLedger access.',
+  'error.payRenew': 'Pay $10 to renew 30 days of ToraMile access.',
   'error.request': 'Could not complete that request.',
-  'error.unreachable': 'Could not reach MileLedger. Try again.',
+  'error.unreachable': 'Could not reach ToraMile. Try again.',
   'error.tooManyLogins': 'Too many login attempts. Please wait and try again.',
   'error.tooManyRequests': 'Too many requests. Please wait and try again.',
   'error.tooManyScans': 'Too many scans. Please wait a few minutes and try again.',

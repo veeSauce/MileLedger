@@ -10,7 +10,7 @@ export function AppBanner({
 }) {
   return (
     <header className={`app-banner app-banner-${tone}`}>
-      <div className="app-banner-copy">{children ?? <p className="app-banner-name">MileLedger</p>}</div>
+      <div className="app-banner-copy">{children ?? <p className="app-banner-name">ToraMile</p>}</div>
       <LanguagePicker tone={tone === 'light' ? 'light' : 'banner'} />
     </header>
   )

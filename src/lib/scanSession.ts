@@ -1,10 +1,11 @@
+import { canonicalDemoContact } from './contact'
+import { apiFetch } from './http'
+
 const DEMO_CONTACTS = new Set([
   'driver@mileledger.demo',
   'owner@mileledger.demo',
   'fleet@mileledger.demo',
 ])
-
-import { apiFetch } from './http'
 
 export interface ScanSessionResult {
   ok: boolean
@@ -24,7 +25,8 @@ export async function openScanSession(input: {
   signup?: boolean
   role?: string
 }): Promise<ScanSessionResult> {
-  const demo = Boolean(input.demo) || DEMO_CONTACTS.has(input.contact.trim().toLowerCase())
+  const demo =
+    Boolean(input.demo) || DEMO_CONTACTS.has(canonicalDemoContact(input.contact))
   const path = demo ? '/api/session' : input.signup ? '/api/auth/signup' : '/api/auth/login'
   try {
     const response = await apiFetch(path, {
@@ -63,7 +65,7 @@ export async function openScanSession(input: {
       role: payload.role ?? null,
     }
   } catch {
-    return { ok: false, status: 0, error: 'Could not reach MileLedger. Try again.' }
+    return { ok: false, status: 0, error: 'Could not reach ToraMile. Try again.' }
   }
 }
 

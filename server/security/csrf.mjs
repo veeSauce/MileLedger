@@ -1,3 +1,5 @@
+import { envTrimmed } from '../env.mjs'
+
 function headerValue(req, name) {
   const headers = req?.headers
   if (!headers) return ''
@@ -19,7 +21,7 @@ function requestHosts(req) {
   if (host) hosts.add(host)
   const forwarded = firstHop(headerValue(req, 'x-forwarded-host')).toLowerCase()
   if (forwarded) hosts.add(forwarded)
-  const configured = String(process.env.MILELEDGER_PUBLIC_ORIGIN || '').trim()
+  const configured = envTrimmed('TORAMILE_PUBLIC_ORIGIN', 'MILELEDGER_PUBLIC_ORIGIN')
   if (configured) {
     try {
       hosts.add(new URL(configured).host.toLowerCase())

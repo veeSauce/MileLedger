@@ -7,6 +7,14 @@ export function normalizeContact(value) {
   return digits
 }
 
+const DEMO_ALIAS = /^(driver|owner|fleet)@toramile\.demo$/
+
+export function canonicalDemoContact(value) {
+  const normalized = normalizeContact(value)
+  const match = DEMO_ALIAS.exec(normalized)
+  return match ? `${match[1]}@mileledger.demo` : normalized
+}
+
 export function isEmailContact(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim())
 }

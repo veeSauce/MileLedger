@@ -1,3 +1,5 @@
+import { envValue } from './env.mjs'
+
 function headerValue(req, name) {
   const headers = req?.headers
   if (!headers) return ''
@@ -18,7 +20,7 @@ export function requestIsHttps(req) {
 
 export function cookieSecureSuffix(req) {
   if (String(process.env.VERCEL || '').trim()) return '; Secure'
-  if (String(process.env.MILELEDGER_COOKIE_SECURE || '') === '1') return '; Secure'
+  if (envValue('TORAMILE_COOKIE_SECURE', 'MILELEDGER_COOKIE_SECURE') === '1') return '; Secure'
   if (req && requestIsHttps(req)) return '; Secure'
   return ''
 }

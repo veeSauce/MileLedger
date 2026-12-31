@@ -2,7 +2,8 @@ export const LANGS = ['en', 'es', 'ru', 'pa'] as const
 
 export type Lang = (typeof LANGS)[number]
 
-export const LANG_STORAGE_KEY = 'mileledger_lang'
+export const LANG_STORAGE_KEY = 'toramile_lang'
+const LEGACY_LANG_STORAGE_KEY = 'mileledger_lang'
 
 export const LANG_NATIVE_NAMES: Record<Lang, string> = {
   en: 'English',
@@ -24,7 +25,7 @@ export function isLang(value: string | null | undefined): value is Lang {
 
 export function readStoredLang(): Lang {
   try {
-    const stored = localStorage.getItem(LANG_STORAGE_KEY)
+    const stored = localStorage.getItem(LANG_STORAGE_KEY) || localStorage.getItem(LEGACY_LANG_STORAGE_KEY)
     return isLang(stored) ? stored : 'en'
   } catch {
     return 'en'

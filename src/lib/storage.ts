@@ -1,6 +1,6 @@
 import type { CarrierProfile, FleetDriver, Role, SessionState, Trip, UserAccount } from '../types'
 import { defaultProfile } from './calc'
-import { normalizeContact } from './contact'
+import { canonicalDemoContact, normalizeContact } from './contact'
 import { normalizeFleetDriver } from './fleetOwnerFlow'
 import { uid } from './format'
 
@@ -180,7 +180,7 @@ export function saveCostStageDefaults(contact: string, defaults: CostStageDefaul
 export function getFleetDrivers(userId: string, contact: string): FleetDriver[] {
   const all = readJson<Record<string, FleetDriver[]>>(FLEET_DRIVERS_KEY, {})
   if (Array.isArray(all[userId])) return all[userId].map(normalizeFleetDriver)
-  if (contact.trim().toLowerCase() === 'fleet@mileledger.demo') {
+  if (canonicalDemoContact(contact) === 'fleet@mileledger.demo') {
     all[userId] = DEMO_FLEET_DRIVERS.map((driver) => normalizeFleetDriver({ ...driver }))
     writeJson(FLEET_DRIVERS_KEY, all)
     return all[userId]
@@ -285,8 +285,8 @@ export function ensureDemoUsers(): UserAccount[] {
 }
 
 export function findUser(contact: string): UserAccount | undefined {
-  const normalized = normalizeContact(contact)
-  return getUsers().find((user) => normalizeContact(user.contact) === normalized)
+  const normalized = canonicalDemoContact(contact)
+  return getUsers().find((user) => canonicalDemoContact(user.contact) === normalized)
 }
 
 export async function createUser(input: {
@@ -304,7 +304,7 @@ export async function createUser(input: {
     role: input.role,
     createdAt: new Date().toISOString(),
     trialStartedAt: new Date().toISOString(),
-    displayName: contact.includes('@') ? contact.split('@')[0] || 'MileLedger user' : contact,
+    displayName: contact.includes('@') ? contact.split('@')[0] || 'ToraMile user' : contact,
   }
   users.push(user)
   saveUsers(users)

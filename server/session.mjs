@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { newAccountId } from './access.mjs'
-import { isValidContact, normalizeContact } from './contact.mjs'
+import { canonicalDemoContact, isValidContact, normalizeContact } from './contact.mjs'
 import { cookieSecureSuffix } from './cookies.mjs'
 import { sql } from './db.mjs'
 import { sameOriginRequest as csrfSameOriginRequest } from './security/csrf.mjs'
@@ -34,7 +34,7 @@ function safeEqual(left, right) {
 }
 
 export function isDemoContact(contact) {
-  return DEMO_CONTACTS.has(normalizeContact(contact))
+  return DEMO_CONTACTS.has(canonicalDemoContact(contact))
 }
 
 export function issueSession(contact) {
@@ -112,7 +112,7 @@ export async function acceptLogin({ contact, password, demo, signup, role }) {
     if (!isDemoContact(normalized)) {
       return { ok: false, status: 401, error: 'Log in before scanning a document.' }
     }
-    return { ok: true, contact: normalized }
+    return { ok: true, contact: canonicalDemoContact(normalized) }
   }
   const secretPassword = String(password || '')
   const rows = await sql('select id, password_hash, role from scan_accounts where contact = $1', [normalized])

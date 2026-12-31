@@ -248,7 +248,7 @@ export function LoginPage({ onEnter }: LoginPageProps) {
       <aside className="auth-hero">
         <header className="auth-hero-ribbon">
           <div className="auth-hero-ribbon-copy">
-            <p className="auth-hero-name">MileLedger</p>
+            <p className="auth-hero-name">ToraMile</p>
             <p className="auth-hero-tagline">{t('home.tagline')}</p>
           </div>
           <LanguagePicker />

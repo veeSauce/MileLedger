@@ -205,7 +205,7 @@ export async function handleOauthCompleteRequest(req, res) {
     return
   }
   if (!sameOriginRequest(req)) {
-    sendJson(res, 403, { ok: false, error: 'Finish sign-in from MileLedger.' })
+    sendJson(res, 403, { ok: false, error: 'Finish sign-in from ToraMile.' })
     return
   }
   const pending = readPendingOauth(readNamedCookie(req, PENDING_COOKIE))

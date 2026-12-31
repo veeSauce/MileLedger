@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { normalizeContact } from './contact.mjs'
+import { canonicalDemoContact, normalizeContact } from './contact.mjs'
 import { sql } from './db.mjs'
 
 const DEMO_CONTACTS = new Set([
@@ -12,7 +12,7 @@ const ACCOUNT_COLUMNS =
   'id, contact, password_hash, paid_at, access_expires_at, last_stripe_session_id, role, access_source, promo_redeemed, google_sub, apple_sub, email_verified, trial_used_at, trial_started_at, subscription_type, expiry_reminder_10d_sent_for, expiry_reminder_0d_sent_for'
 
 function isDemoContact(contact) {
-  return DEMO_CONTACTS.has(normalizeContact(contact))
+  return DEMO_CONTACTS.has(canonicalDemoContact(contact))
 }
 
 export const ACCESS_DAYS = 30
@@ -30,7 +30,7 @@ function toIso(value) {
 }
 
 export function accessPayload(account, contact) {
-  const normalized = normalizeContact(contact || account?.contact || '')
+  const normalized = canonicalDemoContact(contact || account?.contact || '')
   if (isDemoContact(normalized)) {
     return {
       id: account?.id || `demo_${normalized}`,

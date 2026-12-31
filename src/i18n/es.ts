@@ -28,7 +28,7 @@ export const es: Messages = {
   'store.ariaAppStore': 'Descargar en el App Store',
   'store.ariaGooglePlay': 'Disponible en Google Play',
   'store.qrAlt': 'Código QR de {store}',
-  'store.caption': 'Escanee para abrir MileLedger en el móvil · Las apps nativas llegarán pronto',
+  'store.caption': 'Escanee para abrir ToraMile en el móvil · Las apps nativas llegarán pronto',
 
   'auth.signUp': 'Registrarse',
   'auth.login': 'Iniciar sesión',
@@ -44,10 +44,10 @@ export const es: Messages = {
   'auth.emailPhonePlaceholder': 'usted@empresa.com o 312-555-0148',
   'auth.createPassword': 'Cree una contraseña',
   'auth.quickDemo': 'Acceso rápido de demostración',
-  'auth.chooseGoogleRole': 'Elija su rol de MileLedger para terminar de iniciar sesión con Google',
+  'auth.chooseGoogleRole': 'Elija su rol de ToraMile para terminar de iniciar sesión con Google',
   'auth.roleQuestion': '¿Es usted Conductor, Conductor-propietario u Operador-propietario?',
   'auth.signupPrice':
-    '$10.00 por 30 días de acceso a MileLedger. Ingrese su correo o teléfono y una contraseña para continuar.',
+    '$10.00 por 30 días de acceso a ToraMile. Ingrese su correo o teléfono y una contraseña para continuar.',
   'auth.createAccount': 'Crear cuenta',
   'auth.back': 'Atrás',
   'auth.roleDriver': 'Conductor',
@@ -56,7 +56,7 @@ export const es: Messages = {
   'auth.roleOwnerDriverDetail': 'Opera un camión y se queda con el neto del viaje',
   'auth.roleOwnerOperator': 'Operador-propietario',
   'auth.roleOwnerOperatorDetail': 'Dueño de flota con etiquetas de camión y conductor',
-  'auth.checkingAccess': 'Comprobando el acceso a MileLedger…',
+  'auth.checkingAccess': 'Comprobando el acceso a ToraMile…',
   'auth.loadingLedger': 'Cargando sus viajes y valores predeterminados…',
 
   'role.companyDriver': 'Conductor de empresa',
@@ -65,9 +65,9 @@ export const es: Messages = {
   'role.fleetOwnerOperator': 'Dueño de flota / Operador-propietario',
   'role.unassigned': 'Sin asignar',
 
-  'paywall.title': 'Acceso de 30 días a MileLedger ($10)',
+  'paywall.title': 'Acceso de 30 días a ToraMile ($10)',
   'paywall.body':
-    '$10.00 por 30 días de acceso a MileLedger. Es un pago único, sin renovación automática.',
+    '$10.00 por 30 días de acceso a ToraMile. Es un pago único, sin renovación automática.',
   'paywall.expired':
     'Su acceso de 30 días venció el {date}. Todos sus viajes y valores guardados se conservan — pague $10 para renovar 30 días.',
   'paywall.freePassUsed':
@@ -76,12 +76,12 @@ export const es: Messages = {
   'paywall.openingStripe': 'Abriendo Stripe…',
   'paywall.logOut': 'Cerrar sesión',
   'paywall.checkoutCanceled': 'El pago se canceló. Puede pagar $10 cuando esté listo.',
-  'paywall.accountReady': 'Su cuenta de MileLedger está lista. Pague $10 por 30 días de acceso.',
+  'paywall.accountReady': 'Su cuenta de ToraMile está lista. Pague $10 por 30 días de acceso.',
 
   'promo.kicker': 'Pase gratuito de 30 días',
   'promo.title': 'Código QR promocional',
   'promo.body':
-    'Escanee o ingrese un código promocional de MileLedger para registrarse o iniciar sesión con 30 días de acceso gratis. Cada cuenta puede usar este pase una vez.',
+    'Escanee o ingrese un código promocional de ToraMile para registrarse o iniciar sesión con 30 días de acceso gratis. Cada cuenta puede usar este pase una vez.',
   'promo.code': 'Código promocional',
   'promo.checking': 'Comprobando…',
   'promo.scanCamera': 'Escanear con la cámara',
@@ -183,7 +183,7 @@ export const es: Messages = {
   'cost.reviewBol': 'Revise las direcciones encontradas en este conocimiento de embarque.',
   'cost.reviewRate': 'Revise las direcciones encontradas en esta confirmación de tarifa.',
   'cost.lookupHint':
-    'El origen y el destino se verifican con OpenStreetMap; luego las millas cargadas usan una ruta Valhalla OSM apta para un semirremolque comercial de EE. UU. Si esa consulta caduca, MileLedger usa su tabla de corredores de flete.',
+    'El origen y el destino se verifican con OpenStreetMap; luego las millas cargadas usan una ruta Valhalla OSM apta para un semirremolque comercial de EE. UU. Si esa consulta caduca, ToraMile usa su tabla de corredores de flete.',
   'cost.totalMilesEq': 'Millas totales = cargadas + vacío = {miles}',
   'cost.payRate': 'Tarifa de pago ($/milla)',
   'cost.tripPay': 'Pago del viaje',
@@ -353,7 +353,7 @@ export const es: Messages = {
   'admin.password': 'Contraseña',
   'admin.signingIn': 'Iniciando sesión…',
   'admin.signInBtn': 'Iniciar sesión',
-  'admin.kicker': 'Administración de MileLedger',
+  'admin.kicker': 'Administración de ToraMile',
   'admin.overview': 'Resumen de cuentas',
   'admin.includeDemo': 'Incluir cuentas de demostración',
   'admin.logOut': 'Cerrar sesión',
@@ -452,9 +452,9 @@ export const es: Messages = {
   'error.stripeCheckout': 'Stripe no pudo iniciar el pago. Inténtelo de nuevo.',
   'error.stripeUsed': 'Ese pago ya se usó en otra cuenta.',
   'error.stripeUnverified': 'No se pudo verificar ese pago de Stripe.',
-  'error.payRenew': 'Pague $10 para renovar 30 días de acceso a MileLedger.',
+  'error.payRenew': 'Pague $10 para renovar 30 días de acceso a ToraMile.',
   'error.request': 'No se pudo completar esa solicitud.',
-  'error.unreachable': 'No se pudo conectar con MileLedger. Inténtelo de nuevo.',
+  'error.unreachable': 'No se pudo conectar con ToraMile. Inténtelo de nuevo.',
   'error.tooManyLogins': 'Demasiados intentos de inicio de sesión. Espere e inténtelo de nuevo.',
   'error.tooManyRequests': 'Demasiadas solicitudes. Espere e inténtelo de nuevo.',
   'error.tooManyScans': 'Demasiados escaneos. Espere unos minutos e inténtelo de nuevo.',

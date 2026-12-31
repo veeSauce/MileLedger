@@ -241,7 +241,7 @@ async function fetchText(url, accept) {
     const response = await fetch(url, {
       headers: {
         Accept: accept,
-        'User-Agent': 'Mozilla/5.0 (compatible; MileLedger/1.0)',
+        'User-Agent': 'Mozilla/5.0 (compatible; ToraMile/1.0)',
       },
       signal: controller.signal,
     })

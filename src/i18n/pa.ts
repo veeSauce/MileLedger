@@ -28,7 +28,7 @@ export const pa: Messages = {
   'store.ariaAppStore': 'App Store ਤੋਂ ਡਾਊਨਲੋਡ ਕਰੋ',
   'store.ariaGooglePlay': 'Google Play ਤੋਂ ਲਵੋ',
   'store.qrAlt': '{store} QR ਕੋਡ',
-  'store.caption': 'ਮੋਬਾਈਲ ਤੇ MileLedger ਖੋਲ੍ਹਣ ਲਈ ਸਕੈਨ ਕਰੋ · ਨੇਟਿਵ ਐਪਾਂ ਜਲਦੀ ਆ ਰਹੀਆਂ ਹਨ',
+  'store.caption': 'ਮੋਬਾਈਲ ਤੇ ToraMile ਖੋਲ੍ਹਣ ਲਈ ਸਕੈਨ ਕਰੋ · ਨੇਟਿਵ ਐਪਾਂ ਜਲਦੀ ਆ ਰਹੀਆਂ ਹਨ',
 
   'auth.signUp': 'ਸਾਈਨ ਅੱਪ',
   'auth.login': 'ਲਾਗਇਨ',
@@ -44,10 +44,10 @@ export const pa: Messages = {
   'auth.emailPhonePlaceholder': 'you@company.com ਜਾਂ 312-555-0148',
   'auth.createPassword': 'ਪਾਸਵਰਡ ਬਣਾਓ',
   'auth.quickDemo': 'ਤੇਜ਼ ਡੈਮੋ ਲਾਗਇਨ',
-  'auth.chooseGoogleRole': 'Google ਨਾਲ ਸਾਈਨ-ਇਨ ਪੂਰਾ ਕਰਨ ਲਈ ਆਪਣੀ MileLedger ਭੂਮਿਕਾ ਚੁਣੋ',
+  'auth.chooseGoogleRole': 'Google ਨਾਲ ਸਾਈਨ-ਇਨ ਪੂਰਾ ਕਰਨ ਲਈ ਆਪਣੀ ToraMile ਭੂਮਿਕਾ ਚੁਣੋ',
   'auth.roleQuestion': 'ਕੀ ਤੁਸੀਂ ਡਰਾਈਵਰ, ਓਨਰ-ਡਰਾਈਵਰ, ਜਾਂ ਓਨਰ-ਆਪਰੇਟਰ ਹੋ?',
   'auth.signupPrice':
-    'MileLedger ਦੀ 30 ਦਿਨਾਂ ਦੀ ਪਹੁੰਚ ਲਈ $10.00। ਜਾਰੀ ਰੱਖਣ ਲਈ ਈਮੇਲ ਜਾਂ ਫ਼ੋਨ ਅਤੇ ਪਾਸਵਰਡ ਦਰਜ ਕਰੋ।',
+    'ToraMile ਦੀ 30 ਦਿਨਾਂ ਦੀ ਪਹੁੰਚ ਲਈ $10.00। ਜਾਰੀ ਰੱਖਣ ਲਈ ਈਮੇਲ ਜਾਂ ਫ਼ੋਨ ਅਤੇ ਪਾਸਵਰਡ ਦਰਜ ਕਰੋ।',
   'auth.createAccount': 'ਖਾਤਾ ਬਣਾਓ',
   'auth.back': 'ਪਿੱਛੇ',
   'auth.roleDriver': 'ਡਰਾਈਵਰ',
@@ -56,7 +56,7 @@ export const pa: Messages = {
   'auth.roleOwnerDriverDetail': 'ਇੱਕ ਟਰੱਕ ਚਲਾਓ ਅਤੇ ਟ੍ਰਿਪ ਦੀ ਸ਼ੁੱਧ ਕਮਾਈ ਰੱਖੋ',
   'auth.roleOwnerOperator': 'ਓਨਰ-ਆਪਰੇਟਰ',
   'auth.roleOwnerOperatorDetail': 'ਟਰੱਕ ਅਤੇ ਡਰਾਈਵਰ ਟੈਗਾਂ ਵਾਲਾ ਫਲੀਟ ਮਾਲਕ',
-  'auth.checkingAccess': 'MileLedger ਪਹੁੰਚ ਜਾਂਚੀ ਜਾ ਰਹੀ ਹੈ…',
+  'auth.checkingAccess': 'ToraMile ਪਹੁੰਚ ਜਾਂਚੀ ਜਾ ਰਹੀ ਹੈ…',
   'auth.loadingLedger': 'ਤੁਹਾਡੀਆਂ ਸੰਭਾਲੀਆਂ ਟ੍ਰਿਪਾਂ ਅਤੇ ਡਿਫਾਲਟ ਲੋਡ ਹੋ ਰਹੇ ਹਨ…',
 
   'role.companyDriver': 'ਕੰਪਨੀ ਡਰਾਈਵਰ',
@@ -65,9 +65,9 @@ export const pa: Messages = {
   'role.fleetOwnerOperator': 'ਫਲੀਟ ਮਾਲਕ / ਓਨਰ-ਆਪਰੇਟਰ',
   'role.unassigned': 'ਨਿਰਧਾਰਤ ਨਹੀਂ',
 
-  'paywall.title': 'MileLedger 30-ਦਿਨ ਪਹੁੰਚ ($10)',
+  'paywall.title': 'ToraMile 30-ਦਿਨ ਪਹੁੰਚ ($10)',
   'paywall.body':
-    'MileLedger ਦੀ 30 ਦਿਨਾਂ ਦੀ ਪਹੁੰਚ ਲਈ $10.00। ਇਹ ਇੱਕ ਵਾਰ ਦਾ ਭੁਗਤਾਨ ਹੈ, ਆਟੋ-ਰੀਨਿਊ ਨਹੀਂ।',
+    'ToraMile ਦੀ 30 ਦਿਨਾਂ ਦੀ ਪਹੁੰਚ ਲਈ $10.00। ਇਹ ਇੱਕ ਵਾਰ ਦਾ ਭੁਗਤਾਨ ਹੈ, ਆਟੋ-ਰੀਨਿਊ ਨਹੀਂ।',
   'paywall.expired':
     'ਤੁਹਾਡੀ 30-ਦਿਨ ਪਹੁੰਚ {date} ਨੂੰ ਖਤਮ ਹੋ ਗਈ। ਤੁਹਾਡੀਆਂ ਸਾਰੀਆਂ ਸੰਭਾਲੀਆਂ ਟ੍ਰਿਪਾਂ ਅਤੇ ਡਿਫਾਲਟ ਸੁਰੱਖਿਅਤ ਹਨ — 30 ਦਿਨਾਂ ਲਈ ਨਵਿਆਉਣ ਵਾਸਤੇ $10 ਅਦਾ ਕਰੋ।',
   'paywall.freePassUsed':
@@ -76,12 +76,12 @@ export const pa: Messages = {
   'paywall.openingStripe': 'Stripe ਖੁੱਲ੍ਹ ਰਿਹਾ ਹੈ…',
   'paywall.logOut': 'ਲਾਗ ਆਊਟ',
   'paywall.checkoutCanceled': 'ਚੈੱਕਆਊਟ ਰੱਦ ਹੋ ਗਿਆ। ਤੁਸੀਂ ਤਿਆਰ ਹੋਣ ਤੇ $10 ਅਦਾ ਕਰ ਸਕਦੇ ਹੋ।',
-  'paywall.accountReady': 'ਤੁਹਾਡਾ MileLedger ਖਾਤਾ ਤਿਆਰ ਹੈ। 30 ਦਿਨਾਂ ਦੀ ਪਹੁੰਚ ਲਈ $10 ਅਦਾ ਕਰੋ।',
+  'paywall.accountReady': 'ਤੁਹਾਡਾ ToraMile ਖਾਤਾ ਤਿਆਰ ਹੈ। 30 ਦਿਨਾਂ ਦੀ ਪਹੁੰਚ ਲਈ $10 ਅਦਾ ਕਰੋ।',
 
   'promo.kicker': '30-ਦਿਨ ਮੁਫ਼ਤ ਪਾਸ',
   'promo.title': 'ਪ੍ਰੋਮੋ QR ਕੋਡ',
   'promo.body':
-    '30 ਦਿਨਾਂ ਦੀ ਮੁਫ਼ਤ ਪਹੁੰਚ ਨਾਲ ਸਾਈਨ ਅੱਪ ਜਾਂ ਲਾਗਇਨ ਕਰਨ ਲਈ MileLedger ਪ੍ਰੋਮੋ ਕੋਡ ਸਕੈਨ ਕਰੋ ਜਾਂ ਦਰਜ ਕਰੋ। ਹਰ ਖਾਤਾ ਇਹ ਪਾਸ ਇੱਕ ਵਾਰ ਵਰਤ ਸਕਦਾ ਹੈ।',
+    '30 ਦਿਨਾਂ ਦੀ ਮੁਫ਼ਤ ਪਹੁੰਚ ਨਾਲ ਸਾਈਨ ਅੱਪ ਜਾਂ ਲਾਗਇਨ ਕਰਨ ਲਈ ToraMile ਪ੍ਰੋਮੋ ਕੋਡ ਸਕੈਨ ਕਰੋ ਜਾਂ ਦਰਜ ਕਰੋ। ਹਰ ਖਾਤਾ ਇਹ ਪਾਸ ਇੱਕ ਵਾਰ ਵਰਤ ਸਕਦਾ ਹੈ।',
   'promo.code': 'ਪ੍ਰੋਮੋ ਕੋਡ',
   'promo.checking': 'ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ…',
   'promo.scanCamera': 'ਕੈਮਰੇ ਨਾਲ ਸਕੈਨ ਕਰੋ',
@@ -181,7 +181,7 @@ export const pa: Messages = {
   'cost.reviewBol': 'ਇਸ ਬਿੱਲ ਆਫ਼ ਲੇਡਿੰਗ ਤੇ ਮਿਲੇ ਪਤਿਆਂ ਦੀ ਸਮੀਖਿਆ ਕਰੋ।',
   'cost.reviewRate': 'ਇਸ ਰੇਟ ਕਨਫਰਮੇਸ਼ਨ ਤੇ ਮਿਲੇ ਪਤਿਆਂ ਦੀ ਸਮੀਖਿਆ ਕਰੋ।',
   'cost.lookupHint':
-    'ਮੂਲ ਅਤੇ ਮੰਜ਼ਿਲ ਨੂੰ OpenStreetMap ਪਤਾ ਖੋਜ ਨਾਲ ਜਾਂਚਿਆ ਜਾਂਦਾ ਹੈ, ਫਿਰ ਲੱਦੇ ਮੀਲ ਅਮਰੀਕੀ ਵਪਾਰਕ ਸੈਮੀ ਲਈ ਟਰੱਕ-ਅਨੁਕੂਲ Valhalla OSM ਰੂਟ ਵਰਤਦੇ ਹਨ। ਜੇ ਉਹ ਖੋਜ ਸਮਾਂ ਸਮਾਪਤ ਹੋ ਜਾਵੇ, MileLedger ਆਪਣੀ ਫਰੇਟ ਲੇਨ ਸਾਰਣੀ ਵਰਤਦਾ ਹੈ।',
+    'ਮੂਲ ਅਤੇ ਮੰਜ਼ਿਲ ਨੂੰ OpenStreetMap ਪਤਾ ਖੋਜ ਨਾਲ ਜਾਂਚਿਆ ਜਾਂਦਾ ਹੈ, ਫਿਰ ਲੱਦੇ ਮੀਲ ਅਮਰੀਕੀ ਵਪਾਰਕ ਸੈਮੀ ਲਈ ਟਰੱਕ-ਅਨੁਕੂਲ Valhalla OSM ਰੂਟ ਵਰਤਦੇ ਹਨ। ਜੇ ਉਹ ਖੋਜ ਸਮਾਂ ਸਮਾਪਤ ਹੋ ਜਾਵੇ, ToraMile ਆਪਣੀ ਫਰੇਟ ਲੇਨ ਸਾਰਣੀ ਵਰਤਦਾ ਹੈ।',
   'cost.totalMilesEq': 'ਕੁੱਲ ਮੀਲ = ਲੱਦੇ + ਖਾਲੀ = {miles}',
   'cost.payRate': 'ਭੁਗਤਾਨ ਦਰ ($/ਮੀਲ)',
   'cost.tripPay': 'ਟ੍ਰਿਪ ਭੁਗਤਾਨ',
@@ -351,7 +351,7 @@ export const pa: Messages = {
   'admin.password': 'ਪਾਸਵਰਡ',
   'admin.signingIn': 'ਸਾਈਨ ਇਨ ਹੋ ਰਿਹਾ ਹੈ…',
   'admin.signInBtn': 'ਸਾਈਨ ਇਨ',
-  'admin.kicker': 'MileLedger ਐਡਮਿਨ',
+  'admin.kicker': 'ToraMile ਐਡਮਿਨ',
   'admin.overview': 'ਖਾਤਾ ਝਲਕ',
   'admin.includeDemo': 'ਡੈਮੋ ਖਾਤੇ ਸ਼ਾਮਲ ਕਰੋ',
   'admin.logOut': 'ਲਾਗ ਆਊਟ',
@@ -445,9 +445,9 @@ export const pa: Messages = {
   'error.stripeCheckout': 'Stripe ਚੈੱਕਆਊਟ ਸ਼ੁਰੂ ਨਹੀਂ ਕਰ ਸਕਿਆ। ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
   'error.stripeUsed': 'ਉਹ ਭੁਗਤਾਨ ਪਹਿਲਾਂ ਹੀ ਕਿਸੇ ਹੋਰ ਖਾਤੇ ਲਈ ਵਰਤਿਆ ਗਿਆ ਸੀ।',
   'error.stripeUnverified': 'ਉਹ Stripe ਭੁਗਤਾਨ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋ ਸਕਿਆ।',
-  'error.payRenew': 'MileLedger ਦੀ 30 ਦਿਨਾਂ ਦੀ ਪਹੁੰਚ ਨਵਿਆਉਣ ਲਈ $10 ਅਦਾ ਕਰੋ।',
+  'error.payRenew': 'ToraMile ਦੀ 30 ਦਿਨਾਂ ਦੀ ਪਹੁੰਚ ਨਵਿਆਉਣ ਲਈ $10 ਅਦਾ ਕਰੋ।',
   'error.request': 'ਉਹ ਬੇਨਤੀ ਪੂਰੀ ਨਹੀਂ ਹੋ ਸਕੀ।',
-  'error.unreachable': 'MileLedger ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
+  'error.unreachable': 'ToraMile ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
   'error.tooManyLogins': 'ਬਹੁਤ ਜ਼ਿਆਦਾ ਲਾਗਇਨ ਕੋਸ਼ਿਸ਼ਾਂ। ਉਡੀਕ ਕਰੋ ਅਤੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
   'error.tooManyRequests': 'ਬਹੁਤ ਜ਼ਿਆਦਾ ਬੇਨਤੀਆਂ। ਉਡੀਕ ਕਰੋ ਅਤੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
   'error.tooManyScans': 'ਬਹੁਤ ਜ਼ਿਆਦਾ ਸਕੈਨ। ਕੁਝ ਮਿੰਟ ਉਡੀਕ ਕਰੋ ਅਤੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
