@@ -99,6 +99,11 @@ textarea {
   background: #ffe9a3;
 }
 
+.field-diesel-fallback {
+  border-color: #d4920b;
+  background: #fff8e8;
+}
+
 .btn-block {
   display: inline-flex;
   align-items: center;
@@ -688,6 +693,19 @@ textarea {
   font-weight: 600;
   line-height: 1.3;
   box-shadow: 0 8px 18px rgba(15, 28, 46, 0.18);
+}
+
+.diesel-fallback-notice {
+  margin: 0.15rem 0 0;
+  width: 100%;
+  border: 1px solid #d4920b;
+  border-radius: 0.85rem;
+  background: #fff4d6;
+  padding: 0.5rem 0.7rem;
+  color: #7a4e00;
+  font-size: 0.8rem;
+  font-weight: 650;
+  line-height: 1.35;
 }
 
 .store-qr-block {

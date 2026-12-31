@@ -310,6 +310,8 @@ export const pa: Messages = {
   'map.aria': 'ਮੂਲ ਤੋਂ ਮੰਜ਼ਿਲ ਤੱਕ ਸੜਕ ਨਕਸ਼ਾ',
 
   'diesel.tip': 'EIA 50 ਰਾਜਾਂ ਦੀ ਰਾਸ਼ਟਰੀ ਔਸਤ',
+  'diesel.fallbackNotice':
+    'ਲਾਈਵ ਡੀਜ਼ਲ ਕੀਮਤ ਸਰੋਤ ਉਪਲਬਧ ਨਹੀਂ ਸਨ। ਡਿਫਾਲਟ ਫਾਲਬੈਕ ਕੀਮਤ {price}/ਗੈਲਨ ਵਰਤੀ ਜਾ ਰਹੀ ਹੈ। ਲੋੜ ਹੋਵੇ ਤਾਂ ਆਪਣੀ ਅਸਲ ਕੀਮਤ ਦਰਜ ਕਰੋ।',
 
   'format.miles': '{value} ਮੀਲ',
   'format.gallons': '{value} ਗੈਲਨ',

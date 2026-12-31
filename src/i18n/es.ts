@@ -312,6 +312,8 @@ export const es: Messages = {
   'map.aria': 'Mapa de carretera del origen al destino',
 
   'diesel.tip': 'Promedio nacional de 50 estados de la EIA',
+  'diesel.fallbackNotice':
+    'Las fuentes de precio de diésel en vivo no estaban disponibles. Se está usando el precio de respaldo predeterminado de {price}/gal. Ingrese su precio real si es necesario.',
 
   'format.miles': '{value} mi',
   'format.gallons': '{value} gal',

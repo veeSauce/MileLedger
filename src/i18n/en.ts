@@ -307,6 +307,8 @@ export const en = {
   'map.aria': 'Road map from origin to destination',
 
   'diesel.tip': 'EIA 50 state national average',
+  'diesel.fallbackNotice':
+    'Live diesel price sources were unavailable. The default fallback price of {price}/gal is being used. Enter your actual price if needed.',
 
   'format.miles': '{value} mi',
   'format.gallons': '{value} gal',

@@ -13,6 +13,7 @@ import { apiFetch } from '../lib/http'
 import { getCostStageDefaults, saveCostStageDefaults } from '../lib/storage'
 import { findCity } from '../lib/cities'
 import { estimateRouteTolls, statesAlongRoute } from '../lib/tolls'
+import { DEFAULT_DIESEL_FALLBACK_PRICE, DieselPriceFallbackNotice } from './DieselPriceFallbackNotice'
 import { DieselPriceInfo } from './DieselPriceInfo'
 import { NumberField } from './NumberField'
 import { TripCostSummary } from './TripCostSummary'
@@ -147,6 +148,7 @@ export function TripComposer({
   const bolMilesAppliedRef = useRef(Boolean(editingTrip))
   const [dieselWeek, setDieselWeek] = useState<string | null>(null)
   const [dieselFallback, setDieselFallback] = useState(false)
+  const [dieselFallbackNotice, setDieselFallbackNotice] = useState(false)
   const [dieselSource, setDieselSource] = useState<string | null>(null)
   const [routeStates, setRouteStates] = useState<string[]>([])
 
@@ -186,17 +188,28 @@ export function TripComposer({
       })
       .then((payload) => {
         if (cancelled) return
+        const usedFallback = Boolean(payload.fallback)
         setDieselWeek(payload.effectiveDate ?? payload.weekDate ?? null)
         setDieselSource(payload.sourceLabel ?? null)
-        setDieselFallback(Boolean(payload.fallback))
-        if (!keepSavedPrice && !fuelOverrideRef.current) setFuelPrice(Number(payload.price))
+        setDieselFallback(usedFallback)
+        if (!keepSavedPrice && !fuelOverrideRef.current) {
+          setFuelPrice(Number(payload.price))
+          setDieselFallbackNotice(usedFallback)
+        } else {
+          setDieselFallbackNotice(false)
+        }
       })
       .catch(() => {
         if (cancelled) return
         setDieselWeek(null)
         setDieselSource(null)
         setDieselFallback(true)
-        if (!keepSavedPrice && !fuelOverrideRef.current) setFuelPrice(3.79)
+        if (!keepSavedPrice && !fuelOverrideRef.current) {
+          setFuelPrice(DEFAULT_DIESEL_FALLBACK_PRICE)
+          setDieselFallbackNotice(true)
+        } else {
+          setDieselFallbackNotice(false)
+        }
       })
     return () => {
       cancelled = true
@@ -715,9 +728,11 @@ export function TripComposer({
             showDriverSalary={fleetOwner}
             dieselWeek={dieselWeek}
             dieselFallback={dieselFallback}
+            dieselFallbackNotice={dieselFallbackNotice}
             dieselSource={dieselSource}
             onFuelPriceChange={(value) => {
               fuelOverrideRef.current = true
+              setDieselFallbackNotice(false)
               setFuelPrice(value)
             }}
           />
@@ -1201,9 +1216,14 @@ export function TripComposer({
           <NumberField
             label={t('cost.dieselGal')}
             value={fuelPrice}
-            onChange={setFuelPrice}
+            onChange={(value) => {
+              fuelOverrideRef.current = true
+              setDieselFallbackNotice(false)
+              setFuelPrice(value)
+            }}
             step="0.01"
             accessory={<DieselPriceInfo />}
+            notice={dieselFallbackNotice ? <DieselPriceFallbackNotice /> : null}
           />
           <p className="sm:col-span-2 text-sm text-[#5d6b7a]">
             {t('cost.dieselMath', {
