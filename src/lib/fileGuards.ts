@@ -1,5 +1,6 @@
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
-export const MAX_IMAGE_EDGE = 1600
+export const MAX_IMAGE_EDGE = 1100
+export const JPEG_QUALITY = 0.85
 export const FILE_ACCEPT = '.jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf'
 
 export const TYPE_ERROR = 'Upload a JPEG, PNG, WebP, or PDF file.'
@@ -117,7 +118,7 @@ export async function downscaleImageFile(file: File, mime: string): Promise<{ bl
         else reject(new Error(CORRUPT_ERROR))
       },
       outputMime,
-      0.82,
+      JPEG_QUALITY,
     )
   })
   const filename = outputMime === 'image/png' ? 'document.png' : 'document.jpg'

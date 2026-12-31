@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto'
 import { MAX_FILE_BYTES, SIZE_ERROR, validateUpload } from './fileGuards.mjs'
-import { downscaleImage, readPdf } from './preprocess.mjs'
+import { downscaleImage, readPdf, renderPdfToImage } from './preprocess.mjs'
 import {
   clientKey,
+  ERROR_TTL_MS,
   getInflight,
   readCached,
   setInflight,
+  SUCCESS_TTL_MS,
   takeRateSlot,
   writeCached,
 } from './scanCache.mjs'
@@ -19,9 +21,10 @@ import {
   sanitizeScanExtraction,
 } from './security/sanitize.mjs'
 import { cookieHeader, sameOriginRequest } from './session.mjs'
-import { ADDRESS_ERROR, extractWithGrok, readXaiApiKey } from './xaiVision.mjs'
+import { ADDRESS_ERROR, extractWithGrok, extractionUsable, readXaiApiKey } from './xaiVision.mjs'
 
 const RATE_ERROR = 'Too many scans. Please wait a few minutes and try again.'
+const TEXT_ONLY_MIN_CONFIDENCE = 0.7
 
 function send(res, status, payload) {
   applySecurityHeaders(res)
@@ -115,11 +118,12 @@ async function scanBuffer(req, buffer, session) {
     return { status: 200, payload: { ok: false, fallback: true, apiCalled: false } }
   }
 
+  const documentKind = documentKindFrom(req)
   const hash = createHash('sha256').update(buffer).digest('hex')
-  const cached = readCached(hash)
+  const cached = await readCached(hash, documentKind)
   if (cached) return { status: 200, payload: { ...cached, cached: true, apiCalled: false } }
 
-  const pending = getInflight(hash)
+  const pending = getInflight(hash, documentKind)
   if (pending) {
     const shared = await pending
     return { status: shared.status, payload: { ...shared.payload, cached: true, apiCalled: false } }
@@ -134,29 +138,57 @@ async function scanBuffer(req, buffer, session) {
   }
 
   const work = (async () => {
-    try {
+    const scanOnce = async (image) => {
       const extracted = await extractWithGrok({
         apiKey,
-        text: prepared.text || (prepared.mode === 'text' ? prepared.text : ''),
-        image: prepared.mode === 'image' ? prepared : null,
-        documentKind: documentKindFrom(req),
+        text: prepared.text || '',
+        image,
+        documentKind,
       })
       const cleaned = sanitizeScanExtraction(extracted)
-      const payload = {
-        ok: true,
-        fromAddress: cleaned.fromAddress,
-        toAddress: cleaned.toAddress,
-        origin: cleaned.origin,
-        destination: cleaned.destination,
-        documentDate: cleaned.documentDate,
-        grossTripPrice: cleaned.grossTripPrice,
-        confidence: cleaned.confidence,
-        isShippingDoc: cleaned.isShippingDoc,
-        source: 'vision',
-        apiCalled: true,
+      return {
+        extracted,
+        payload: {
+          ok: true,
+          fromAddress: cleaned.fromAddress,
+          toAddress: cleaned.toAddress,
+          origin: cleaned.origin,
+          destination: cleaned.destination,
+          documentDate: cleaned.documentDate,
+          grossTripPrice: cleaned.grossTripPrice,
+          confidence: cleaned.confidence,
+          isShippingDoc: cleaned.isShippingDoc,
+          source: 'vision',
+          apiCalled: true,
+        },
       }
-      writeCached(hash, payload)
-      return { status: 200, payload }
+    }
+
+    try {
+      const textOnly = prepared.mode === 'text'
+      let result
+      try {
+        result = await scanOnce(textOnly ? null : prepared)
+        if (
+          textOnly &&
+          (!extractionUsable(result.extracted) || Number(result.extracted.confidence) < TEXT_ONLY_MIN_CONFIDENCE)
+        ) {
+          throw Object.assign(new Error(ADDRESS_ERROR), { status: 422, retryImage: true })
+        }
+      } catch (error) {
+        const canRetryImage =
+          textOnly && checked.kind === 'pdf' && (error?.status === 422 || error?.retryImage) && !error?.fallback
+        if (!canRetryImage) throw error
+        try {
+          const imagePrepared = await renderPdfToImage(buffer, prepared.text || '')
+          result = await scanOnce(imagePrepared)
+        } catch (retryError) {
+          if (retryError?.status) throw retryError
+          throw error
+        }
+      }
+      await writeCached(hash, result.payload, { documentKind, ttlMs: SUCCESS_TTL_MS })
+      return { status: 200, payload: result.payload }
     } catch (error) {
       if (error?.fallback) {
         return { status: 200, payload: { ok: false, fallback: true, apiCalled: false } }
@@ -177,12 +209,12 @@ async function scanBuffer(req, buffer, session) {
           }),
         )
       }
-      if (status === 422) writeCached(hash, payload)
+      if (status === 422) await writeCached(hash, payload, { documentKind, ttlMs: ERROR_TTL_MS })
       return { status, payload }
     }
   })()
 
-  setInflight(hash, work)
+  setInflight(hash, work, documentKind)
   return work
 }
 

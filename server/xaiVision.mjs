@@ -128,7 +128,7 @@ export function buildScanRequest({ text, image, documentKind }) {
       type: 'image_url',
       image_url: {
         url: `data:${image.mime};base64,${image.buffer.toString('base64')}`,
-        detail: 'high',
+        detail: 'auto',
       },
     })
   }
@@ -247,6 +247,16 @@ export async function extractWithGrok({ apiKey, text, image, documentKind }) {
       throw Object.assign(new Error(reason), { status: 502, xaiStatus: failure.status })
     }
     payload = await response.json()
+    const usage = payload?.usage || {}
+    console.log(
+      JSON.stringify({
+        event: 'xai_scan_usage',
+        prompt_tokens: Number(usage.prompt_tokens) || 0,
+        completion_tokens: Number(usage.completion_tokens) || 0,
+        cached_tokens: Number(usage.prompt_tokens_details?.cached_tokens ?? usage.cached_tokens) || 0,
+        reasoning_tokens: Number(usage.completion_tokens_details?.reasoning_tokens) || 0,
+      }),
+    )
   } catch (error) {
     if (error?.status !== 502) {
       await settleSpend(estimate, estimate)

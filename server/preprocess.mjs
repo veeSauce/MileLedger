@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import * as pdfjsWorker from 'pdfjs-dist/legacy/build/pdf.worker.mjs'
-import { CORRUPT_ERROR, MAX_IMAGE_EDGE, PDF_PASSWORD_ERROR } from './fileGuards.mjs'
+import { CORRUPT_ERROR, JPEG_QUALITY, MAX_IMAGE_EDGE, PDF_PASSWORD_ERROR } from './fileGuards.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -49,7 +49,7 @@ export async function downscaleImage(buffer, mime) {
   const bytes =
     outputMime === 'image/png'
       ? canvas.toBuffer('image/png')
-      : canvas.toBuffer('image/jpeg', 82)
+      : canvas.toBuffer('image/jpeg', JPEG_QUALITY)
   return {
     buffer: bytes,
     mime: outputMime,
@@ -159,6 +159,9 @@ async function openPdf(buffer) {
 export function pdfTextLooksClean(text) {
   const compact = String(text || '').replace(/\s+/g, ' ').trim()
   if (compact.length < 40) return false
+  const letters = (compact.match(/[A-Za-z]/g) || []).length
+  if (letters < 24 || letters / compact.length < 0.45) return false
+  if (!/\d/.test(compact)) return false
   const hasOrigin = /\b(shipper|ship\s*from|origin|pickup|pick\s*up|consignor|load\s*at)\b/i.test(compact)
   const hasDestination = /\b(consignee|ship\s*to|destination|deliver(?:y)?|sold\s*to|drop)\b/i.test(compact)
   const rateConfirmation = /\brate\s*confirm/i.test(compact) && /(?:\$|usd|total|rate|pay)/i.test(compact)
@@ -228,7 +231,7 @@ async function readPdfWithPdfjs(buffer) {
 
   try {
     const canvas = await renderPdfPages(pdf)
-    const rendered = canvas.toBuffer('image/jpeg', 82)
+    const rendered = canvas.toBuffer('image/jpeg', JPEG_QUALITY)
     const prepared = await downscaleImage(rendered, 'image/jpeg')
     return { mode: 'image', ...prepared, text }
   } catch (error) {
@@ -242,6 +245,17 @@ async function readPdfWithPdfjs(buffer) {
     if (text.trim()) return { mode: 'text', text }
     throw Object.assign(new Error(pdfFailureMessage(error)), { status: 400 })
   }
+}
+
+export async function renderPdfToImage(buffer, text = '') {
+  const pdf = await openPdf(buffer)
+  if (!pdf.numPages) {
+    throw Object.assign(new Error(CORRUPT_ERROR), { status: 400 })
+  }
+  const canvas = await renderPdfPages(pdf)
+  const rendered = canvas.toBuffer('image/jpeg', JPEG_QUALITY)
+  const prepared = await downscaleImage(rendered, 'image/jpeg')
+  return { mode: 'image', ...prepared, text }
 }
 
 export async function readPdf(buffer) {

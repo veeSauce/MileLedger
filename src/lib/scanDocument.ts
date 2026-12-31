@@ -1,6 +1,6 @@
 import { downscaleImageFile, hashFile, PDF_PASSWORD_ERROR, validateClientFile } from './fileGuards'
 import { apiFetch } from './http'
-import { isPdfPasswordError, renderPdfForScan } from './ocr'
+import { extractPdfTextForScan, isPdfPasswordError, pdfTextLooksClean, renderPdfForScan } from './ocr'
 
 export interface VisionScan {
   fromAddress: string
@@ -77,9 +77,14 @@ export async function scanShippingDocument(
     let extractedText = ''
     if (checked.kind === 'pdf') {
       try {
-        const rendered = await renderPdfForScan(file)
-        upload = { blob: rendered.blob, filename: rendered.filename, mime: 'image/jpeg' }
-        extractedText = rendered.text
+        extractedText = await extractPdfTextForScan(file)
+        if (pdfTextLooksClean(extractedText)) {
+          upload = { blob: file, filename: file.name, mime: checked.mime }
+        } else {
+          const rendered = await renderPdfForScan(file)
+          upload = { blob: rendered.blob, filename: rendered.filename, mime: 'image/jpeg' }
+          extractedText = rendered.text || extractedText
+        }
       } catch (error) {
         if (isPdfPasswordError(error) || (error instanceof Error && error.message === PDF_PASSWORD_ERROR)) {
           return { fallback: false, error: PDF_PASSWORD_ERROR }

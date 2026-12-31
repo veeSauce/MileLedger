@@ -1,7 +1,7 @@
 import { createWorker, PSM } from 'tesseract.js'
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
 import pdfWorker from '../pdfWorker.ts?worker&url'
-import { MAX_IMAGE_EDGE, PDF_PASSWORD_ERROR } from './fileGuards'
+import { JPEG_QUALITY, MAX_IMAGE_EDGE, PDF_PASSWORD_ERROR } from './fileGuards'
 import {
   extractAddressCandidates,
   linesFromPlainText,
@@ -217,6 +217,33 @@ function hasBothStops(words: BolWord[]): boolean {
   return Boolean(picked.origin && picked.destination)
 }
 
+export function pdfTextLooksClean(text: string): boolean {
+  const compact = String(text || '').replace(/\s+/g, ' ').trim()
+  if (compact.length < 40) return false
+  const letters = (compact.match(/[A-Za-z]/g) || []).length
+  if (letters < 24 || letters / compact.length < 0.45) return false
+  if (!/\d/.test(compact)) return false
+  const hasOrigin = /\b(shipper|ship\s*from|origin|pickup|pick\s*up|consignor|load\s*at)\b/i.test(compact)
+  const hasDestination = /\b(consignee|ship\s*to|destination|deliver(?:y)?|sold\s*to|drop)\b/i.test(compact)
+  const rateConfirmation = /\brate\s*confirm/i.test(compact) && /(?:\$|usd|total|rate|pay)/i.test(compact)
+  return (hasOrigin && hasDestination) || (rateConfirmation && compact.length >= 40)
+}
+
+export async function extractPdfTextForScan(file: File): Promise<string> {
+  const pdf = await openPdfFile(file)
+  const pageCount = Math.min(pdf.numPages, 2)
+  if (!pageCount) throw new Error('That PDF has no pages to scan.')
+  const lines: string[] = []
+  for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
+    const page = await pdf.getPage(pageNumber)
+    const content = await page.getTextContent()
+    for (const item of content.items) {
+      if ('str' in item && item.str.trim()) lines.push(item.str.trim())
+    }
+  }
+  return lines.join('\n')
+}
+
 export async function renderPdfForScan(file: File): Promise<{ blob: Blob; filename: string; text: string }> {
   const pdf = await openPdfFile(file)
   const pageCount = Math.min(pdf.numPages, 2)
@@ -268,7 +295,7 @@ export async function renderPdfForScan(file: File): Promise<{ blob: Blob; filena
         else reject(new Error('Could not export the PDF scan image.'))
       },
       'image/jpeg',
-      0.82,
+      JPEG_QUALITY,
     )
   })
   return { blob, filename: 'document.jpg', text: lines.join('\n') }

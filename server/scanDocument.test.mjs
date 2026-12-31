@@ -1,14 +1,16 @@
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { deflateSync } from 'node:zlib'
 import { createCanvas } from '@napi-rs/canvas'
 import { handleScanRequest } from './scanDocument.mjs'
 import { handleSessionRequest } from './sessionRequest.mjs'
-import { resetScanGuards } from './scanCache.mjs'
+import { resetMemoryScanCache, resetScanGuards } from './scanCache.mjs'
 import { resetAuthRateLimits } from './authRateLimit.mjs'
 import { readSession, resetSessions } from './session.mjs'
 import { extractPdfTextFallback, pdfFailureMessage, pdfTextLooksClean, readPdf } from './preprocess.mjs'
 import {
+  buildScanRequest,
   classifyXaiFailure,
   getXaiCallCount,
   normalizeExtraction,
@@ -17,7 +19,7 @@ import {
   resetXaiCallCount,
 } from './xaiVision.mjs'
 import { closeDb, sql } from './db.mjs'
-import { resetSpendState, spentTodayUsd } from './xaiBudget.mjs'
+import { costFromUsage, MAX_OUTPUT_TOKENS, resetSpendState, spentTodayUsd } from './xaiBudget.mjs'
 import { MAX_IMAGE_EDGE } from './fileGuards.mjs'
 import { downscaleImage } from './preprocess.mjs'
 
@@ -168,7 +170,7 @@ const previousKey = process.env.XAI_API_KEY
 const previousMileledgerKey = process.env.MILELEDGER_XAI_API_KEY
 delete process.env.XAI_API_KEY
 delete process.env.MILELEDGER_XAI_API_KEY
-resetScanGuards()
+await resetScanGuards()
 resetSessions()
 await resetAuthRateLimits()
 resetXaiCallCount()
@@ -227,6 +229,42 @@ try {
     pdfTextLooksClean('RATE CONFIRMATION PICKUP 1400 S Western Ave Chicago IL DELIVERY 2200 Irving Blvd Dallas TX TOTAL RATE 2450'),
     'rate confirmation PDF text should be treated as readable',
   )
+  assert(
+    pdfTextLooksClean(
+      'BILL OF LADING SHIP FROM 1400 S Western Ave Chicago IL 60608 SHIP TO 2200 Irving Blvd Dallas TX 75207',
+    ),
+    'bill of lading PDF text with street addresses should be treated as readable',
+  )
+  assert(!pdfTextLooksClean('BILL OF LADING SHIP FROM CHICAGO SHIP TO DALLAS freight'), 'sparse PDF text without street numbers should not take the text-only path')
+  assert(!pdfTextLooksClean('@@@ ### $$$ %%% ^^^ &&& *** !!! ??? +++ ==='), 'garbled PDF text should not take the text-only path')
+  assert(MAX_IMAGE_EDGE === 1100, 'server image edge should be 1100')
+  assert(MAX_OUTPUT_TOKENS === 260, 'output token cap should leave room for long street addresses')
+  assert(
+    /export const MAX_IMAGE_EDGE = 1100/.test(readFileSync(new URL('../src/lib/fileGuards.ts', import.meta.url), 'utf8')),
+    'client image edge should be 1100',
+  )
+  const textOnlyRequest = buildScanRequest({
+    text: 'BILL OF LADING SHIP FROM 1400 S Western Ave Chicago IL SHIP TO 2200 Irving Blvd Dallas TX',
+    image: null,
+    documentKind: 'bill-of-lading',
+  })
+  assert(textOnlyRequest.max_tokens === 260, 'scan request should use the raised output token cap')
+  assert(textOnlyRequest.reasoning_effort === 'none', 'scan request should keep reasoning disabled')
+  assert(
+    !(textOnlyRequest.messages[1].content || []).some((part) => part?.type === 'image_url'),
+    'text-only scan request should not include an image',
+  )
+  const imageRequest = buildScanRequest({
+    text: '',
+    image: { mime: 'image/jpeg', buffer: Buffer.from('jpeg'), width: 1100, height: 1400 },
+    documentKind: 'rate-confirmation',
+  })
+  assert(imageRequest.messages[1].content.some((part) => part?.image_url?.detail === 'auto'), 'image scans should use detail auto')
+  const billed = costFromUsage(
+    { prompt_tokens: 100, completion_tokens: 40, completion_tokens_details: { reasoning_tokens: 0 } },
+    1,
+  )
+  assert(billed > 0 && billed < 1, 'usage cost should include prompt and completion tokens')
   assert(
     pdfFailureMessage({ name: 'PasswordException', message: 'No password given' }) === 'This PDF is password-protected.',
     'password-protected PDFs should return a specific error',
@@ -321,7 +359,7 @@ try {
   process.env.MILELEDGER_XAI_API_KEY = 'test-key'
   delete process.env.XAI_MAX_COST_PER_SCAN_USD
   delete process.env.XAI_DAILY_SPEND_LIMIT_USD
-  resetScanGuards()
+  await resetScanGuards()
   resetSessions()
   resetXaiCallCount()
   await resetSpendState()
@@ -356,7 +394,11 @@ try {
   assert(first.status === 200 && first.payload.fromAddress.includes('Chicago'), 'vision scan should return addresses')
   assert(lastRequest?.model === 'grok-4.3', 'scan request should use grok-4.3')
   assert(lastRequest?.reasoning_effort === 'none', 'scan request should disable reasoning')
-  assert(lastRequest?.max_tokens === 400, 'scan request should cap output tokens')
+  assert(lastRequest?.max_tokens === 260, 'scan request should cap output tokens')
+  assert(
+    (lastRequest?.messages?.[1]?.content || []).some((part) => part?.image_url?.detail === 'auto'),
+    'image scans should send detail auto',
+  )
   assert(lastRequest?.messages?.[0]?.role === 'system' && lastRequest?.messages?.[1]?.role === 'user', 'scan request should use system and user prompts')
   assert((await spentTodayUsd()) > 0, 'successful scan should record token spend')
   const second = await post(url, { body: image, type: 'image/png', name: 'bol.png', cookie: visionCookie })
@@ -373,7 +415,7 @@ try {
   assert(fetchCalls === 1, 'wrong type must not call the API')
 
   process.env.XAI_DAILY_SPEND_LIMIT_USD = '0'
-  resetScanGuards()
+  await resetScanGuards()
   const limited = await post(url, {
     body: pngBuffer(640, 480, 'SECOND BILL OF LADING'),
     type: 'image/png',
@@ -385,7 +427,7 @@ try {
 
   delete process.env.XAI_DAILY_SPEND_LIMIT_USD
   process.env.XAI_MAX_COST_PER_SCAN_USD = '0'
-  resetScanGuards()
+  await resetScanGuards()
   const overScanBudget = await post(url, {
     body: pngBuffer(640, 480, 'THIRD BILL OF LADING'),
     type: 'image/png',
@@ -418,7 +460,7 @@ try {
     },
   ]
   for (const failure of failures) {
-    resetScanGuards()
+    await resetScanGuards()
     globalThis.fetch = async (input, init) => {
       if (String(input).includes('api.x.ai')) {
         fetchCalls += 1
@@ -439,7 +481,7 @@ try {
     assert(!JSON.stringify(failed.payload).includes('test-key'), 'scan errors must not include the API key')
   }
 
-  resetScanGuards()
+  await resetScanGuards()
   await resetSpendState()
   globalThis.fetch = async (input, init) => {
     if (String(input).includes('api.x.ai')) {
@@ -451,11 +493,16 @@ try {
             {
               message: {
                 content:
-                  '{"origin":"1400 S Western Ave, Chicago, IL","destination":"2200 Irving Blvd, Dallas, TX","documentDate":"2026-12-29","grossTripPrice":2450,"confidence":0.94,"isShippingDoc":true}',
+                  '{"origin":"1400 S Western Ave, Chicago, IL 60608","destination":"2200 Irving Blvd, Dallas, TX 75207","fromAddress":"1400 S Western Ave, Chicago, IL 60608","toAddress":"2200 Irving Blvd, Dallas, TX 75207","shipper":"Midwest Steel","consignee":"Lone Star Distribution","documentDate":"2026-12-29","bolNumber":"RC-18422","grossTripPrice":2450,"confidence":0.94,"isShippingDoc":true}',
               },
             },
           ],
-          usage: { prompt_tokens: 900, completion_tokens: 70 },
+          usage: {
+            prompt_tokens: 900,
+            completion_tokens: 70,
+            prompt_tokens_details: { cached_tokens: 12 },
+            completion_tokens_details: { reasoning_tokens: 0 },
+          },
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
       )
@@ -475,17 +522,23 @@ try {
   assert(ratePdf.status === 200 && ratePdf.payload.fromAddress.includes('Chicago'), 'rate confirmation PDF should return From')
   assert(ratePdf.payload.toAddress.includes('Dallas'), 'rate confirmation PDF should return To')
   assert(ratePdf.payload.grossTripPrice === 2450, 'rate confirmation PDF should return the extracted gross trip price')
+  assert(ratePdf.payload.fromAddress.includes('60608'), 'rate confirmation PDF should keep the pickup ZIP')
+  assert(ratePdf.payload.toAddress.includes('75207'), 'rate confirmation PDF should keep the delivery ZIP')
   assert(ratePdf.payload.grossTripPrice !== 1800, 'rate confirmation scan must not invent a 1800 placeholder')
   assert(
     JSON.stringify(lastRequest?.messages?.[1]?.content || []).includes('TOTAL RATE 2450'),
     'text rate confirmation PDF should send extracted PDF text to grok-4.3',
   )
   assert(
+    !(lastRequest?.messages?.[1]?.content || []).some((part) => part?.type === 'image_url'),
+    'digital rate confirmation PDF should send text only and no rendered image',
+  )
+  assert(
     String(lastRequest?.messages?.[1]?.content?.[0]?.text || '').includes('Rate Confirmation'),
     'rate confirmation scans should ask grok-4.3 to read a rate confirmation',
   )
 
-  resetScanGuards()
+  await resetScanGuards()
   const scannedPdf = await post(url, {
     body: scannedImagePdf(),
     type: 'application/pdf',
@@ -496,12 +549,14 @@ try {
   assert(scannedPdf.status === 200 && scannedPdf.payload.fromAddress.includes('Chicago'), 'scanned rate confirmation PDF should return From')
   assert(scannedPdf.payload.toAddress.includes('Dallas'), 'scanned rate confirmation PDF should return To')
   assert(scannedPdf.payload.grossTripPrice === 2450, 'scanned rate confirmation PDF should return the extracted gross trip price')
+  assert(scannedPdf.payload.fromAddress.includes('60608'), 'scanned rate confirmation PDF should keep the pickup ZIP')
+  assert(scannedPdf.payload.toAddress.includes('75207'), 'scanned rate confirmation PDF should keep the delivery ZIP')
   assert(
     (lastRequest?.messages?.[1]?.content || []).some((part) => part?.type === 'image_url'),
     'scanned rate confirmation PDF should send a rendered page image to grok-4.3',
   )
 
-  resetScanGuards()
+  await resetScanGuards()
   const renderedJpeg = await post(url, {
     body: jpegBuffer(),
     type: 'image/jpeg',
@@ -511,6 +566,8 @@ try {
     documentText: 'RATE CONFIRMATION PICKUP Chicago IL DELIVERY Dallas TX TOTAL RATE 2450',
   })
   assert(renderedJpeg.status === 200 && renderedJpeg.payload.grossTripPrice === 2450, 'rendered PDF page image should scan')
+  assert(renderedJpeg.payload.fromAddress.includes('1400 S Western Ave'), 'image scan should keep the pickup street address')
+  assert(renderedJpeg.payload.toAddress.includes('2200 Irving Blvd'), 'image scan should keep the delivery street address')
   assert(
     JSON.stringify(lastRequest?.messages?.[1]?.content || []).includes('TOTAL RATE 2450'),
     'rendered PDF upload should send extracted PDF text with the page image',
@@ -519,6 +576,141 @@ try {
     (lastRequest?.messages?.[1]?.content || []).some((part) => part?.type === 'image_url'),
     'rendered PDF upload should send the page image to grok-4.3',
   )
+
+  await resetScanGuards()
+  const bolPdf = await post(url, {
+    body: pdfBuffer(
+      'BILL OF LADING\nSHIPPER Midwest Steel\nSHIP FROM 1400 S Western Ave Chicago IL 60608\nCONSIGNEE Lone Star Distribution\nSHIP TO 2200 Irving Blvd Dallas TX 75207',
+    ),
+    type: 'application/pdf',
+    name: 'bill-of-lading.pdf',
+    cookie: visionCookie,
+    documentKind: 'bill-of-lading',
+  })
+  assert(bolPdf.status === 200 && bolPdf.payload.fromAddress.includes('1400 S Western Ave'), 'digital BOL PDF should return the ship-from street address')
+  assert(bolPdf.payload.toAddress.includes('2200 Irving Blvd'), 'digital BOL PDF should return the ship-to street address')
+  assert(bolPdf.payload.fromAddress.includes('60608') && bolPdf.payload.toAddress.includes('75207'), 'digital BOL PDF should keep both ZIP codes')
+  assert(
+    !(lastRequest?.messages?.[1]?.content || []).some((part) => part?.type === 'image_url'),
+    'digital bill of lading PDF should send text only and no rendered image',
+  )
+
+  await resetScanGuards()
+  let textOnlyAttempts = 0
+  globalThis.fetch = async (input, init) => {
+    if (String(input).includes('api.x.ai')) {
+      fetchCalls += 1
+      lastRequest = JSON.parse(String(init?.body || '{}'))
+      const hasImage = (lastRequest?.messages?.[1]?.content || []).some((part) => part?.type === 'image_url')
+      textOnlyAttempts += 1
+      if (!hasImage) {
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content:
+                    '{"fromAddress":"","toAddress":"","confidence":0.2,"isShippingDoc":false}',
+                },
+              },
+            ],
+            usage: { prompt_tokens: 400, completion_tokens: 30 },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content:
+                  '{"fromAddress":"1400 S Western Ave, Chicago, IL 60608","toAddress":"2200 Irving Blvd, Dallas, TX 75207","shipper":"Midwest Steel","consignee":"Lone Star Distribution","documentDate":"2026-12-29","grossTripPrice":2450,"confidence":0.93,"isShippingDoc":true}',
+              },
+            },
+          ],
+          usage: { prompt_tokens: 1100, completion_tokens: 80 },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      )
+    }
+    return originalFetch(input, init)
+  }
+  const fallbackPdf = await post(url, {
+    body: pdfBuffer(
+      'RATE CONFIRMATION\nPICKUP 1400 S Western Ave Chicago IL 60608\nDELIVERY 2200 Irving Blvd Dallas TX 75207\nTOTAL RATE 2450',
+    ),
+    type: 'application/pdf',
+    name: 'rate-fallback.pdf',
+    cookie: visionCookie,
+    documentKind: 'rate-confirmation',
+  })
+  assert(fallbackPdf.status === 200 && fallbackPdf.payload.fromAddress.includes('Chicago'), 'failed text-only PDF extraction should fall back to the rendered image')
+  assert(fallbackPdf.payload.toAddress.includes('Dallas'), 'image fallback should still return the delivery address')
+  assert(fallbackPdf.payload.grossTripPrice === 2450, 'image fallback should still return grossTripPrice')
+  assert(textOnlyAttempts === 2, 'text-only failure should retry once with the rendered PDF image')
+  assert(
+    (lastRequest?.messages?.[1]?.content || []).some((part) => part?.type === 'image_url'),
+    'PDF fallback scan should send the rendered page image',
+  )
+
+  await resetScanGuards()
+  globalThis.fetch = async (input, init) => {
+    if (String(input).includes('api.x.ai')) {
+      fetchCalls += 1
+      lastRequest = JSON.parse(String(init?.body || '{}'))
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content:
+                  '{"fromAddress":"1400 S Western Ave, Chicago, IL 60608","toAddress":"2200 Irving Blvd, Dallas, TX 75207","documentDate":"2026-12-29","grossTripPrice":2450,"confidence":0.94,"isShippingDoc":true}',
+              },
+            },
+          ],
+          usage: { prompt_tokens: 880, completion_tokens: 72 },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      )
+    }
+    return originalFetch(input, init)
+  }
+  const cachePdf = pdfBuffer(
+    'RATE CONFIRMATION\nPICKUP 1400 S Western Ave Chicago IL 60608\nDELIVERY 2200 Irving Blvd Dallas TX 75207\nTOTAL RATE 2450\nLOAD CACHE-1',
+    { compress: true },
+  )
+  const callsBeforeCache = fetchCalls
+  const cachedFirst = await post(url, {
+    body: cachePdf,
+    type: 'application/pdf',
+    name: 'cached-rate.pdf',
+    cookie: visionCookie,
+    documentKind: 'rate-confirmation',
+  })
+  assert(cachedFirst.status === 200 && cachedFirst.payload.apiCalled === true, 'first cached PDF scan should call xAI')
+  resetMemoryScanCache()
+  const cachedSecond = await post(url, {
+    body: cachePdf,
+    type: 'application/pdf',
+    name: 'cached-rate.pdf',
+    cookie: visionCookie,
+    documentKind: 'rate-confirmation',
+  })
+  assert(cachedSecond.payload.cached === true, 'repeat PDF upload should hit the Postgres scan cache')
+  assert(cachedSecond.payload.apiCalled === false, 'Postgres cache hit must not call xAI')
+  assert(cachedSecond.payload.fromAddress.includes('Chicago'), 'Postgres cache should return the stored pickup address')
+  assert(cachedSecond.payload.grossTripPrice === 2450, 'Postgres cache should return the stored gross trip price')
+  assert(fetchCalls === callsBeforeCache + 1, 'Postgres-backed SHA-256 cache must skip the second xAI call')
+  const otherKind = await post(url, {
+    body: cachePdf,
+    type: 'application/pdf',
+    name: 'cached-rate.pdf',
+    cookie: visionCookie,
+    documentKind: 'bill-of-lading',
+  })
+  assert(otherKind.payload.apiCalled === true, 'the same file with a different document kind should miss the cache')
+  assert(fetchCalls === callsBeforeCache + 2, 'document kind must be part of the scan cache key')
 
   globalThis.fetch = originalFetch
   console.log(JSON.stringify({ ok: true, fetchCalls, xaiCalls: getXaiCallCount() }))

@@ -1,5 +1,6 @@
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
-export const MAX_IMAGE_EDGE = 1600
+export const MAX_IMAGE_EDGE = 1100
+export const JPEG_QUALITY = 85
 
 const KINDS = {
   jpeg: { mime: 'image/jpeg', exts: ['.jpg', '.jpeg'] },
