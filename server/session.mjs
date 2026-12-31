@@ -37,19 +37,22 @@ export function isDemoContact(contact) {
   return DEMO_CONTACTS.has(normalizeContact(contact))
 }
 
-export function issueSession(contact) {
+export function issueSession(contact, req) {
   const normalized = normalizeContact(contact)
   const expires = Date.now() + SESSION_MS
   const payload = `${normalized}|${expires}`
   const token = `${Buffer.from(payload).toString('base64url')}.${sign(payload)}`
   return {
     contact: normalized,
-    cookie: `${COOKIE}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${Math.floor(SESSION_MS / 1000)}${cookieSecureSuffix()}`,
+    cookie: `${COOKIE}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${Math.floor(SESSION_MS / 1000)}${cookieSecureSuffix(req)}`,
   }
 }
 
-export function clearSessionCookie() {
-  return `${COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${cookieSecureSuffix()}`
+export function clearSessionCookie(req) {
+  const cleared = `${COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`
+  const matched = `${cleared}${cookieSecureSuffix(req)}`
+  // Expire both Secure and non-Secure variants so a flag mismatch cannot leave the session cookie behind.
+  return [`${cleared}; Secure`, matched.endsWith('; Secure') ? cleared : matched]
 }
 
 function readCookie(header) {

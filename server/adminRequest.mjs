@@ -70,10 +70,6 @@ export async function handleAdminLogoutRequest(req, res) {
     sendJson(res, 405, { ok: false, error: 'Log out of admin with POST.' })
     return
   }
-  if (!sameOriginRequest(req)) {
-    sendJson(res, 403, { ok: false, error: 'Open MileLedger to sign out of admin.' })
-    return
-  }
   sendJson(res, 200, { ok: true }, clearAdminSessionCookie(req))
 }
 

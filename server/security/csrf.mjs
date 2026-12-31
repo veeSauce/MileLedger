@@ -43,9 +43,18 @@ export function isSafeMethod(method) {
   return verb === 'GET' || verb === 'HEAD' || verb === 'OPTIONS'
 }
 
+export function isLogoutRequest(path, method) {
+  const verb = String(method || 'GET').toUpperCase()
+  if (path === '/api/auth/logout' && (verb === 'POST' || verb === 'DELETE')) return true
+  if (path === '/api/session' && verb === 'DELETE') return true
+  if (path === '/api/admin/logout' && verb === 'POST') return true
+  return false
+}
+
 export function csrfExempt(path, method) {
   const verb = String(method || 'GET').toUpperCase()
   if (isSafeMethod(verb)) return true
+  if (isLogoutRequest(path, verb)) return true
   if (path === '/api/auth/google/callback') return true
   if (path === '/api/billing/webhook' || path === '/api/stripe/webhook') return true
   return false

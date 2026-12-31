@@ -131,10 +131,10 @@ export function AdminPage() {
     await refresh(includeDemo)
   }
 
-  async function handleLogout() {
-    await adminLogout()
+  function handleLogout() {
     setStats(null)
     setReminder(null)
+    void adminLogout()
   }
 
   async function handleReminders() {
@@ -220,7 +220,7 @@ export function AdminPage() {
               />
               {t('admin.includeDemo')}
             </label>
-            <button type="button" className="btn-block btn-ghost" onClick={() => void handleLogout()}>
+            <button type="button" className="btn-block btn-ghost" onClick={handleLogout}>
               {t('admin.logOut')}
             </button>
           </div>

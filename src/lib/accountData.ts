@@ -73,12 +73,17 @@ export async function pushCurrentLedger(): Promise<void> {
   await pushAccountLedger(user, user.role)
 }
 
-export async function hydrateAccountLedger(user: UserAccount, role: Role): Promise<void> {
+export async function hydrateAccountLedger(
+  user: UserAccount,
+  role: Role,
+  init?: { signal?: AbortSignal },
+): Promise<void> {
   if (user.demo) return
   try {
-    const response = await apiFetch('/api/account/data', { credentials: 'include' })
+    const response = await apiFetch('/api/account/data', { credentials: 'include', signal: init?.signal })
     if (!response.ok) return
     const payload = (await response.json()) as { ledger?: AccountLedger; empty?: boolean }
+    if (init?.signal?.aborted) return
     const remote = payload.ledger
     if (remote && !payload.empty) {
       applyLedger(user, role, remote)

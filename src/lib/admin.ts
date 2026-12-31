@@ -62,10 +62,19 @@ export async function adminLogin(username: string, password: string): Promise<{ 
 }
 
 export async function adminLogout(): Promise<void> {
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), 2500)
   try {
-    await apiFetch('/api/admin/logout', { method: 'POST', credentials: 'include' })
+    await apiFetch('/api/admin/logout', {
+      method: 'POST',
+      credentials: 'include',
+      keepalive: true,
+      signal: controller.signal,
+    })
   } catch {
     // The dashboard still returns to the login form.
+  } finally {
+    window.clearTimeout(timer)
   }
 }
 

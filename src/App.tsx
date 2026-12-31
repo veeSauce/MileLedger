@@ -6,6 +6,15 @@ import { LoginPage } from './components/LoginPage'
 import { Paywall } from './components/Paywall'
 import { useLanguage } from './i18n'
 import { hydrateAccountLedger } from './lib/accountData'
+import {
+  allowSessionRestore,
+  beginSessionRestore,
+  completeClientLogout,
+  currentAuthGeneration,
+  requestServerLogout,
+  sessionRestoreBlocked,
+  sessionRestoreIsCurrent,
+} from './lib/authSession'
 import { fetchAccess, verifyCheckout, type AccessState } from './lib/billing'
 import { promoCodeFromSearch, redeemPromoForSession } from './lib/promo'
 import { closeScanSession, openScanSession } from './lib/scanSession'
@@ -21,6 +30,10 @@ function jumpToTop() {
 
 function readInitialSession(): { user: UserAccount | null } {
   ensureDemoUsers()
+  if (sessionRestoreBlocked()) {
+    setSession(null)
+    return { user: null }
+  }
   const session = getSession()
   if (!session) return { user: null }
   const found = getUsers().find((account) => account.id === session.userId) ?? null
@@ -59,12 +72,17 @@ export default function App() {
     if (user) return
     const oauth = new URLSearchParams(window.location.search).get('oauth')
     if (oauth === 'role') return
+    if (sessionRestoreBlocked()) {
+      void requestServerLogout()
+      return
+    }
+    const restore = beginSessionRestore()
     let cancelled = false
-    void fetchAccess().then(async (current) => {
-      if (cancelled || !current?.contact) return
+    void fetchAccess({ signal: restore.signal }).then(async (current) => {
+      if (cancelled || !sessionRestoreIsCurrent(restore.generation) || !current?.contact) return
       const existing = findUser(current.contact)
       if (existing) {
-        enter(existing)
+        enter(existing, restore.generation)
         return
       }
       const nextRole =
@@ -76,7 +94,7 @@ export default function App() {
         password: crypto.randomUUID(),
         role: nextRole,
       })
-      if (!cancelled) enter(created)
+      if (!cancelled) enter(created, restore.generation)
     })
     return () => {
       cancelled = true
@@ -85,7 +103,12 @@ export default function App() {
 
   useEffect(() => {
     if (!user?.demo) return
-    void openScanSession({ contact: user.contact, demo: true })
+    const generation = currentAuthGeneration()
+    void openScanSession({ contact: user.contact, demo: true }).then(() => {
+      if (!sessionRestoreIsCurrent(generation) || sessionRestoreBlocked()) {
+        void requestServerLogout()
+      }
+    })
   }, [user])
 
   useEffect(() => {
@@ -95,6 +118,7 @@ export default function App() {
       return
     }
     let cancelled = false
+    const restore = beginSessionRestore()
     setAccessReady(false)
     void (async () => {
       const checkout = checkoutParams()
@@ -104,7 +128,7 @@ export default function App() {
       }
       if (checkout.status === 'success' && checkout.sessionId) {
         const verified = await verifyCheckout(checkout.sessionId)
-        if (!cancelled) {
+        if (!cancelled && sessionRestoreIsCurrent(restore.generation)) {
           if (verified.ok) setAccess(verified)
           else setPaywallNotice(verified.error || 'error.stripeVerify')
           clearCheckoutParams()
@@ -113,10 +137,12 @@ export default function App() {
       const promo = promoCodeFromSearch()
       if (promo && !user.demo) {
         const redeemed = await redeemPromoForSession(promo)
-        if (!cancelled && !redeemed.ok && redeemed.error) setPaywallNotice(redeemed.error)
+        if (!cancelled && sessionRestoreIsCurrent(restore.generation) && !redeemed.ok && redeemed.error) {
+          setPaywallNotice(redeemed.error)
+        }
       }
-      const current = await fetchAccess()
-      if (cancelled) return
+      const current = await fetchAccess({ signal: restore.signal })
+      if (cancelled || !sessionRestoreIsCurrent(restore.generation)) return
       if (current) {
         setAccess(current)
         if (!current.demo && !current.hasActiveAccess && !current.paidAt && !promo) {
@@ -150,9 +176,10 @@ export default function App() {
       return
     }
     let cancelled = false
+    const restore = beginSessionRestore()
     setLedgerReady(false)
-    void hydrateAccountLedger(user, user.role).finally(() => {
-      if (!cancelled) setLedgerReady(true)
+    void hydrateAccountLedger(user, user.role, { signal: restore.signal }).finally(() => {
+      if (!cancelled && sessionRestoreIsCurrent(restore.generation)) setLedgerReady(true)
     })
     return () => {
       cancelled = true
@@ -163,7 +190,9 @@ export default function App() {
     jumpToTop()
   }, [user])
 
-  function enter(nextUser: UserAccount) {
+  function enter(nextUser: UserAccount, restoreGeneration?: number) {
+    if (restoreGeneration != null && !sessionRestoreIsCurrent(restoreGeneration)) return
+    allowSessionRestore()
     jumpToTop()
     setUser(nextUser)
     setSession({ userId: nextUser.id, role: nextUser.role })
@@ -178,12 +207,14 @@ export default function App() {
   }
 
   function logout() {
-    void closeScanSession()
+    completeClientLogout()
     setUser(null)
     setAccess(null)
-    setSession(null)
+    setAccessReady(true)
+    setLedgerReady(true)
     setPaywallNotice('')
     jumpToTop()
+    void closeScanSession()
   }
 
   if (!user) return <LoginPage onEnter={enter} />

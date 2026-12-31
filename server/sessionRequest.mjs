@@ -14,11 +14,7 @@ function send(res, status, payload, cookie) {
 
 export async function handleSessionRequest(req, res) {
   if (req.method === 'DELETE') {
-    if (!sameOriginRequest(req)) {
-      send(res, 403, { ok: false, error: 'Request origin is not allowed.' })
-      return
-    }
-    send(res, 200, { ok: true }, clearSessionCookie())
+    send(res, 200, { ok: true }, clearSessionCookie(req))
     return
   }
   if (req.method !== 'POST') {
@@ -45,17 +41,24 @@ export async function handleSessionRequest(req, res) {
       return
     }
     await recordAuthSuccess(accepted.contact)
-    const session = issueSession(accepted.contact)
+    const session = issueSession(accepted.contact, req)
     send(res, 200, { ok: true }, session.cookie)
   } catch {
     send(res, 400, { ok: false, error: 'Log in before scanning a document.' })
   }
 }
 
+function applyClearedSessionCookies(headers, req) {
+  const cookies = clearSessionCookie(req)
+  for (const cookie of Array.isArray(cookies) ? cookies : [cookies]) {
+    headers.append('Set-Cookie', cookie)
+  }
+}
+
 export async function sessionResponse(request) {
   const headers = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
   if (request.method === 'DELETE') {
-    headers.set('Set-Cookie', clearSessionCookie())
+    applyClearedSessionCookies(headers, request)
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers })
   }
   if (request.method !== 'POST') {
@@ -77,7 +80,7 @@ export async function sessionResponse(request) {
       return new Response(JSON.stringify({ ok: false, error: accepted.error }), { status: accepted.status, headers })
     }
     await recordAuthSuccess(accepted.contact)
-    const session = issueSession(accepted.contact)
+    const session = issueSession(accepted.contact, request)
     headers.set('Set-Cookie', session.cookie)
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers })
   } catch {

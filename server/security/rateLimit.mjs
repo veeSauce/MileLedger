@@ -86,7 +86,11 @@ export async function assertApiRateLimit(req, path) {
   if (path === '/api/cron/expiry-reminders') {
     return { ok: true, skipped: true }
   }
-  if (HANDLER_LIMITED.has(path) && String(req.method || 'GET').toUpperCase() !== 'GET') {
+  const method = String(req.method || 'GET').toUpperCase()
+  if (path === '/api/auth/logout' || path === '/api/admin/logout' || (path === '/api/session' && method === 'DELETE')) {
+    return { ok: true, skipped: true }
+  }
+  if (HANDLER_LIMITED.has(path) && method !== 'GET') {
     return { ok: true, skipped: true }
   }
   const kind = classifyRoute(path, req.method)
