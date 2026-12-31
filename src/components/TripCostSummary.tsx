@@ -3,6 +3,7 @@ import { DAYS_PER_MONTH, MILES_PER_DAY } from '../lib/calc'
 import { money, tripDayLabel } from '../lib/format'
 import type { TripExpenses } from '../types'
 import { useLanguage } from '../i18n'
+import { DieselPriceFallbackNotice } from './DieselPriceFallbackNotice'
 import { DieselPriceInfo } from './DieselPriceInfo'
 
 interface TripCostSummaryProps {
@@ -17,6 +18,7 @@ interface TripCostSummaryProps {
   net: number
   dieselWeek: string | null
   dieselFallback: boolean
+  dieselFallbackNotice: boolean
   dieselSource: string | null
   onFuelPriceChange: (value: number) => void
   showDriverSalary?: boolean
@@ -38,6 +40,7 @@ export function TripCostSummary({
   net,
   dieselWeek,
   dieselFallback,
+  dieselFallbackNotice,
   dieselSource,
   onFuelPriceChange,
   showDriverSalary = false,
@@ -127,10 +130,11 @@ export function TripCostSummary({
             </span>
             <DieselPriceInfo />
           </p>
+          {dieselFallbackNotice && <DieselPriceFallbackNotice />}
           <label className="grid gap-1 text-sm font-semibold">
             {t('summary.overrideDiesel')}
             <input
-              className="field"
+              className={`field${dieselFallbackNotice ? ' field-diesel-fallback' : ''}`}
               inputMode="decimal"
               value={dieselShown}
               onFocus={() => {

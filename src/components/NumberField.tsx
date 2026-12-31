@@ -8,9 +8,10 @@ interface NumberFieldProps {
   min?: number
   blankZero?: boolean
   accessory?: ReactNode
+  notice?: ReactNode
 }
 
-export function NumberField({ label, value, onChange, step, min, blankZero, accessory }: NumberFieldProps) {
+export function NumberField({ label, value, onChange, step, min, blankZero, accessory, notice }: NumberFieldProps) {
   const display = blankZero && value === 0 ? '' : String(value)
   const [draft, setDraft] = useState(display)
   const [focused, setFocused] = useState(false)
@@ -49,6 +50,7 @@ export function NumberField({ label, value, onChange, step, min, blankZero, acce
           setDraft(String(value))
         }}
       />
+      {notice}
     </label>
   )
 }
