@@ -5,7 +5,7 @@ import {
   handleAdminStatsRequest,
 } from './adminRequest.mjs'
 import { handleAccountDataRequest } from './accountDataRequest.mjs'
-import { handleAuthRequest } from './authRequest.mjs'
+import { handleAuthRequest, handleLogoutRequest } from './authRequest.mjs'
 import {
   handleCreateCheckoutRequest,
   handleMeRequest,
@@ -22,7 +22,7 @@ import {
 import { handleCronExpiryRemindersRequest } from './cronRequest.mjs'
 import { handlePromoRedeemRequest, handlePromoValidateRequest } from './promoRequest.mjs'
 import { handleScanRequest } from './scanDocument.mjs'
-import { assertSameOrigin } from './security/csrf.mjs'
+import { assertSameOrigin, isLogoutRequest } from './security/csrf.mjs'
 import { applyRateLimitHeaders, applySecurityHeaders } from './security/headers.mjs'
 import { assertApiRateLimit } from './security/rateLimit.mjs'
 import { bodyLimitFor, declaredBodyTooLarge, publicErrorMessage } from './security/sanitize.mjs'
@@ -158,6 +158,9 @@ async function guardApiRequest(req, res, path) {
       return false
     }
   }
+  if (isLogoutRequest(path, method)) {
+    return true
+  }
   const csrf = assertSameOrigin(req, path)
   if (!csrf.ok) {
     sendJson(res, csrf.status, { ok: false, error: csrf.error })
@@ -217,6 +220,10 @@ async function dispatchApiRequest(req, res, path) {
   }
   if (path === '/api/auth/login') {
     await handleAuthRequest(req, res, false)
+    return true
+  }
+  if (path === '/api/auth/logout') {
+    await handleLogoutRequest(req, res)
     return true
   }
   if (path === '/api/auth/me') {

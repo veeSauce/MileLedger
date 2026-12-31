@@ -88,7 +88,7 @@ export async function handlePromoRedeemRequest(req, res) {
       return
     }
     await recordAuthSuccess(redeemed.contact)
-    const session = issueSession(redeemed.contact)
+    const session = issueSession(redeemed.contact, req)
     const access = accessPayload(redeemed.account, redeemed.contact)
     sendJson(
       res,

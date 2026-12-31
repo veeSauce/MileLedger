@@ -4,6 +4,7 @@ const DEMO_CONTACTS = new Set([
   'fleet@mileledger.demo',
 ])
 
+import { requestServerLogout } from './authSession'
 import { apiFetch } from './http'
 
 export interface ScanSessionResult {
@@ -68,9 +69,5 @@ export async function openScanSession(input: {
 }
 
 export async function closeScanSession(): Promise<void> {
-  try {
-    await apiFetch('/api/session', { method: 'DELETE', credentials: 'include' })
-  } catch {
-    // The local logout still clears the browser session.
-  }
+  await requestServerLogout()
 }

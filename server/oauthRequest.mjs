@@ -108,7 +108,7 @@ async function finishOauth(res, { req, origin, identity, promo, linkContact }) {
         redirect(res, failHome(origin, linked.error), [clearStateCookie(), clearPendingCookie()])
         return
       }
-      const next = issueSession(linked.account.contact)
+      const next = issueSession(linked.account.contact, req)
       redirect(res, `${origin}/?oauth=success`, [next.cookie, clearStateCookie(), clearPendingCookie()])
     } catch (error) {
       redirect(res, failHome(origin, error.message || 'Could not link that sign-in.'), [
@@ -137,7 +137,7 @@ async function finishOauth(res, { req, origin, identity, promo, linkContact }) {
       }
       account = granted.account || (await getAccountByContact(account.contact)) || account
     }
-    const session = issueSession(account.contact)
+    const session = issueSession(account.contact, req)
     redirect(res, `${origin}/?oauth=success`, [session.cookie, clearStateCookie(), clearPendingCookie()])
     return
   }
@@ -225,7 +225,7 @@ export async function handleOauthCompleteRequest(req, res) {
       sendJson(res, created.status, { ok: false, error: created.error })
       return
     }
-    const session = issueSession(created.account.contact)
+    const session = issueSession(created.account.contact, req)
     const access = accessPayload(created.account, created.account.contact)
     sendJson(
       res,

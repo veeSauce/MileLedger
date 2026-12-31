@@ -24,9 +24,9 @@ async function readPayload(response: Response): Promise<Record<string, unknown>>
   }
 }
 
-export async function fetchAccess(): Promise<AccessState | null> {
+export async function fetchAccess(init?: { signal?: AbortSignal }): Promise<AccessState | null> {
   try {
-    const response = await apiFetch('/api/auth/me', { credentials: 'include' })
+    const response = await apiFetch('/api/auth/me', { credentials: 'include', signal: init?.signal })
     if (!response.ok) return null
     const payload = await readPayload(response)
     return {

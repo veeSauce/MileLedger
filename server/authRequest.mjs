@@ -3,7 +3,7 @@ import { assertAuthAllowed, recordAuthFailure, recordAuthSuccess } from './authR
 import { isValidContact, normalizeContact } from './contact.mjs'
 import { readJson, sendJson } from './httpJson.mjs'
 import { sanitizeAuthBody } from './security/sanitize.mjs'
-import { acceptLogin, issueSession, sameOriginRequest } from './session.mjs'
+import { acceptLogin, clearSessionCookie, issueSession, sameOriginRequest } from './session.mjs'
 
 function send(res, status, payload, cookie) {
   sendJson(res, status, payload, cookie)
@@ -47,7 +47,7 @@ export async function handleAuthRequest(req, res, signup) {
       return
     }
     await recordAuthSuccess(accepted.contact)
-    const session = issueSession(accepted.contact)
+    const session = issueSession(accepted.contact, req)
     const access = await readAccessForContact(accepted.contact)
     send(
       res,
@@ -72,4 +72,13 @@ export async function handleAuthRequest(req, res, signup) {
       error: error?.status === 413 ? 'Request is too large.' : signup ? 'Could not create that account.' : 'Could not log in.',
     })
   }
+}
+
+export async function handleLogoutRequest(req, res) {
+  const method = String(req.method || 'GET').toUpperCase()
+  if (method !== 'POST' && method !== 'DELETE') {
+    send(res, 405, { ok: false, error: 'Log out with POST.' })
+    return
+  }
+  send(res, 200, { ok: true }, clearSessionCookie(req))
 }
