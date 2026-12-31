@@ -2,10 +2,13 @@ import { useMemo, useState } from 'react'
 import type { CarrierProfile, FleetDriver, Role, Trip, UserAccount } from '../types'
 import { roleLabel, useLanguage } from '../i18n'
 import { defaultProfile, headlineAmount } from '../lib/calc'
+import { driverHasCompletedCostSetup } from '../lib/fleetOwnerFlow'
+import { fleetOwnerBannerSummary } from '../lib/fleetSummary'
 import { miles, money, uid } from '../lib/format'
 import { pushAccountLedger } from '../lib/accountData'
 import { formatAccessDate, type AccessState } from '../lib/billing'
 import {
+  getCostStageDefaults,
   getFleetDrivers,
   getProfile,
   getSelectedDriverId,
@@ -54,7 +57,12 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
   )
   const [editingTrip, setEditingTrip] = useState<Trip | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [costParametersOpen, setCostParametersOpen] = useState(false)
   const selectedDriver = drivers.find((driver) => driver.id === selectedDriverId) ?? null
+  const selectedDriverCostSetupComplete = driverHasCompletedCostSetup(
+    selectedDriver,
+    Boolean(selectedDriver && getCostStageDefaults(user.contact, selectedDriver.id)),
+  )
   const visibleTrips = useMemo(() => {
     if (role !== 'fleet_owner') return trips
     if (!selectedDriver) return []
@@ -74,17 +82,10 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
 
   const fleetSummary = useMemo(() => {
     if (role !== 'fleet_owner') return { miles: 0, net: 0, trips: 0 }
-    return trips.reduce(
-      (acc, trip) => {
-        if (!drivers.some((driver) => tripBelongsToDriver(trip, driver))) return acc
-        acc.miles += trip.totalMiles
-        acc.net += trip.netIncome
-        acc.trips += 1
-        return acc
-      },
-      { miles: 0, net: 0, trips: 0 },
-    )
-  }, [drivers, role, trips])
+    return fleetOwnerBannerSummary(trips, drivers, selectedDriverId)
+  }, [drivers, role, selectedDriverId, trips])
+
+  const bannerSummary = role === 'fleet_owner' ? fleetSummary : summary
 
   function persistDrivers(next: FleetDriver[], nextSelectedId: string | null) {
     setDrivers(next)
@@ -99,14 +100,27 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
     saveSelectedDriverId(user.id, driverId)
     setEditingTrip(null)
     setHistoryOpen(false)
+    setCostParametersOpen(false)
     void pushAccountLedger(user, role)
   }
 
   function addDriver(name: string) {
-    const driver = { id: uid('driver'), name }
+    const driver = { id: uid('driver'), name, costSetupComplete: false }
     persistDrivers([...drivers, driver], driver.id)
     setEditingTrip(null)
     setHistoryOpen(false)
+    setCostParametersOpen(false)
+  }
+
+  function markSelectedDriverCostSetupComplete() {
+    if (!selectedDriverId) return
+    const next = drivers.map((driver) =>
+      driver.id === selectedDriverId ? { ...driver, costSetupComplete: true } : driver,
+    )
+    setDrivers(next)
+    saveFleetDrivers(user.id, next)
+    setCostParametersOpen(false)
+    void pushAccountLedger(user, role)
   }
 
   function removeDriver(driverId: string) {
@@ -115,6 +129,7 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
     const removingSelected = selectedDriverId === driverId
     const nextSelected = removingSelected ? (next[index]?.id ?? next[index - 1]?.id ?? null) : selectedDriverId
     persistDrivers(next, nextSelected && next.some((driver) => driver.id === nextSelected) ? nextSelected : null)
+    setCostParametersOpen(false)
     if (removingSelected) {
       setEditingTrip(null)
       setHistoryOpen(false)
@@ -180,21 +195,43 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <LanguagePicker />
+            {role === 'fleet_owner' && (
+              <button
+                type="button"
+                className="rounded-lg border border-[#35506d] px-3 py-2"
+                disabled={!selectedDriver}
+                aria-label={t('dash.costParametersAria')}
+                onClick={() => {
+                  setHistoryOpen(false)
+                  setCostParametersOpen(true)
+                }}
+              >
+                {t('dash.costParameters')}
+              </button>
+            )}
             <button
               type="button"
               className="history-pane"
               aria-haspopup="dialog"
               aria-expanded={historyOpen}
+              aria-label={
+                role === 'fleet_owner'
+                  ? t('dash.fleetBannerAria', {
+                      miles: miles(bannerSummary.miles),
+                      net: money(bannerSummary.net),
+                    })
+                  : undefined
+              }
               onClick={() => setHistoryOpen(true)}
             >
               <span className="history-pane-label">{historyLabel}</span>
               <span>
                 <span className="history-pane-kicker">{t('dash.totalMiles')}</span>
-                <span className="history-pane-value">{miles(summary.miles)}</span>
+                <span className="history-pane-value">{miles(bannerSummary.miles)}</span>
               </span>
               <span>
                 <span className="history-pane-kicker">{role === 'fleet_owner' ? t('dash.totalNetIncome') : t('dash.totalIncome')}</span>
-                <span className="history-pane-value net-figure">{money(summary.net)}</span>
+                <span className="history-pane-value net-figure">{money(bannerSummary.net)}</span>
               </span>
             </button>
             <p className="role-badge">{roleLabel(role)}</p>
@@ -245,9 +282,12 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
                     accountKey={user.contact}
                     driverId={selectedDriver?.id}
                     driverName={selectedDriver?.name}
+                    driverCostSetupComplete={selectedDriverCostSetupComplete}
+                    costParametersOpen={costParametersOpen}
                     editingTrip={editingTrip}
                     onSave={addTrip}
                     onCancelEdit={startNewTrip}
+                    onCostSetupComplete={markSelectedDriverCostSetupComplete}
                   />
                 ) : (
                   <section className="ledger-card cost-scorecard p-6">

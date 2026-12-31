@@ -383,6 +383,7 @@ export function sanitizeLedger(input) {
       .map((driver) => ({
         id: sanitizePlainText(driver.id, { max: FIELD_LIMITS.id, field: 'driver id' }),
         name: sanitizePlainText(driver.name, { max: FIELD_LIMITS.name, field: 'driver name' }),
+        costSetupComplete: driver.costSetupComplete !== false,
       })),
     selectedDriverId: source.selectedDriverId
       ? sanitizePlainText(source.selectedDriverId, { max: FIELD_LIMITS.id, field: 'driver id' })
