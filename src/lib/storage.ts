@@ -1,6 +1,7 @@
 import type { CarrierProfile, FleetDriver, Role, SessionState, Trip, UserAccount } from '../types'
 import { defaultProfile } from './calc'
 import { normalizeContact } from './contact'
+import { normalizeFleetDriver } from './fleetOwnerFlow'
 import { uid } from './format'
 
 const USERS_KEY = 'mileledger.users'
@@ -178,9 +179,9 @@ export function saveCostStageDefaults(contact: string, defaults: CostStageDefaul
 
 export function getFleetDrivers(userId: string, contact: string): FleetDriver[] {
   const all = readJson<Record<string, FleetDriver[]>>(FLEET_DRIVERS_KEY, {})
-  if (Array.isArray(all[userId])) return all[userId]
+  if (Array.isArray(all[userId])) return all[userId].map(normalizeFleetDriver)
   if (contact.trim().toLowerCase() === 'fleet@mileledger.demo') {
-    all[userId] = DEMO_FLEET_DRIVERS.map((driver) => ({ ...driver }))
+    all[userId] = DEMO_FLEET_DRIVERS.map((driver) => normalizeFleetDriver({ ...driver }))
     writeJson(FLEET_DRIVERS_KEY, all)
     return all[userId]
   }
@@ -189,7 +190,7 @@ export function getFleetDrivers(userId: string, contact: string): FleetDriver[] 
 
 export function saveFleetDrivers(userId: string, drivers: FleetDriver[]): void {
   const all = readJson<Record<string, FleetDriver[]>>(FLEET_DRIVERS_KEY, {})
-  all[userId] = drivers
+  all[userId] = drivers.map(normalizeFleetDriver)
   writeJson(FLEET_DRIVERS_KEY, all)
 }
 

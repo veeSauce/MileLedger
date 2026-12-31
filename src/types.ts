@@ -12,6 +12,8 @@ export interface TripCoord {
 export interface FleetDriver {
   id: string
   name: string
+  /** False only for a newly added driver who has not finished Stage 1 cost setup. */
+  costSetupComplete?: boolean
 }
 
 export interface UserAccount {

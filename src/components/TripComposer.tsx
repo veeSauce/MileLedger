@@ -10,6 +10,11 @@ import { previewBolFile, readBolDocument } from '../lib/ocr'
 import { scanShippingDocument } from '../lib/scanDocument'
 import { pushCurrentLedger } from '../lib/accountData'
 import { apiFetch } from '../lib/http'
+import {
+  fleetOwnerInitialCostStage,
+  fleetOwnerStageAfterContinueFromCosts,
+  fleetOwnerStageAfterSave,
+} from '../lib/fleetOwnerFlow'
 import { getCostStageDefaults, saveCostStageDefaults } from '../lib/storage'
 import { findCity } from '../lib/cities'
 import { estimateRouteTolls, statesAlongRoute } from '../lib/tolls'
@@ -25,9 +30,12 @@ interface TripComposerProps {
   accountKey: string
   driverId?: string
   driverName?: string
+  driverCostSetupComplete?: boolean
+  costParametersOpen?: boolean
   editingTrip: Trip | null
   onSave: (trip: Trip) => void
   onCancelEdit: () => void
+  onCostSetupComplete?: () => void
 }
 
 export function TripComposer({
@@ -36,9 +44,12 @@ export function TripComposer({
   accountKey,
   driverId,
   driverName: selectedDriverName,
+  driverCostSetupComplete = false,
+  costParametersOpen = false,
   editingTrip,
   onSave,
   onCancelEdit,
+  onCostSetupComplete,
 }: TripComposerProps) {
   const { t, te } = useLanguage()
   const savedDefaults = editingTrip ? null : getCostStageDefaults(accountKey, driverId)
@@ -101,7 +112,17 @@ export function TripComposer({
   const [routeFrom, setRouteFrom] = useState<Coord | null>(editingTrip?.routeFrom ?? null)
   const [routeTo, setRouteTo] = useState<Coord | null>(editingTrip?.routeTo ?? null)
   const [detailsOpen, setDetailsOpen] = useState(Boolean(editingTrip) || role === 'company_driver')
-  const [costStage, setCostStage] = useState<1 | 2 | 3>(editingTrip && role !== 'company_driver' ? 3 : 1)
+  const [costStage, setCostStage] = useState<1 | 2 | 3>(() =>
+    fleetOwnerInitialCostStage({
+      role,
+      editingTrip: Boolean(editingTrip),
+      driverCostSetupComplete:
+        role === 'fleet_owner'
+          ? driverCostSetupComplete || Boolean(getCostStageDefaults(accountKey, driverId))
+          : false,
+      costParametersOpen,
+    }),
+  )
   const [mpgText, setMpgText] = useState(
     editingTrip ? String(editingTrip.expenses.avgMpg) : (savedDefaults?.avgMpg ?? ''),
   )
@@ -154,6 +175,7 @@ export function TripComposer({
 
   const milesTotal = totalMiles(loadedMiles, deadheadMiles)
   const costCard = role !== 'company_driver'
+  const activeCostStage = role === 'fleet_owner' && costParametersOpen ? 1 : costStage
 
   const lookupStates = routeStates.length
     ? routeStates
@@ -613,7 +635,12 @@ export function TripComposer({
     setStatus(editingTrip ? 'Trip updated in history.' : 'Trip saved to history.')
     if (costCard && !editingTrip) {
       const defaults = getCostStageDefaults(accountKey, driverId)
-      setCostStage(1)
+      setCostStage(
+        fleetOwnerStageAfterSave({
+          role,
+          driverCostSetupComplete: role === 'fleet_owner' && (driverCostSetupComplete || Boolean(defaults)),
+        }),
+      )
       setMpgText(defaults?.avgMpg ?? '')
       setInsuranceText(defaults?.insurance ?? '')
       setEldText(defaults?.eld ?? '')
@@ -702,14 +729,15 @@ export function TripComposer({
     setDispatchPercent(Number(dispatchText))
     setMonthlyMaintenance(Number(maintenanceText))
     if (fleetOwner) setDriverSalaryPerMile(Number(driverSalaryText))
-    setCostStage(2)
+    onCostSetupComplete?.()
+    setCostStage(fleetOwnerStageAfterContinueFromCosts())
   }
 
   if (costCard) {
     const showStage2Details = Boolean(origin.trim() && destination.trim())
-    if (costStage === 3) {
+    if (activeCostStage === 3) {
       return (
-        <div className="cost-scorecard-stage">
+        <div className="cost-scorecard-stage" data-cost-stage={activeCostStage}>
           {editingTrip && (
             <button type="button" className="btn-block btn-ghost" onClick={onCancelEdit}>
               {t('cost.newTrip')}
@@ -762,13 +790,13 @@ export function TripComposer({
     }
 
     return (
-      <div className="mx-auto w-full max-w-xl">
+      <div className="mx-auto w-full max-w-xl" data-cost-stage={activeCostStage}>
       <section className="ledger-card cost-scorecard p-6">
         <div className="text-center">
           <h2 className="display text-4xl">
-            {costStage === 2 ? uploadHeading : editingTrip ? t('cost.editTrip') : t('cost.heading')}
+            {activeCostStage === 2 ? uploadHeading : editingTrip ? t('cost.editTrip') : t('cost.heading')}
           </h2>
-          {costStage === 1 && (
+          {activeCostStage === 1 && (
             <p className="mt-1 text-base text-[#5d6b7a]">{t('cost.enterDetails')}</p>
           )}
         </div>
@@ -778,7 +806,7 @@ export function TripComposer({
           </button>
         )}
 
-        {costStage === 1 && (
+        {activeCostStage === 1 && (
           <div className="mt-5 grid gap-4">
             <label className="grid gap-1 text-sm font-semibold">
               {t('cost.avgMpg')}
@@ -890,7 +918,7 @@ export function TripComposer({
           </div>
         )}
 
-        {costStage === 2 && (
+        {activeCostStage === 2 && (
           <div className="mt-5 grid gap-4">
             {scanError && (
               <p className="scan-error" role="alert">

@@ -83,6 +83,11 @@ const cleanedLedger = sanitizeLedger({
 })
 assert.equal(cleanedLedger.trips[0].origin, 'Chicago, IL')
 assert.equal(cleanedLedger.fleetDrivers[0].name, 'Riley Chen')
+assert.equal(cleanedLedger.fleetDrivers[0].costSetupComplete, true)
+const unfinishedDriverLedger = sanitizeLedger({
+  fleetDrivers: [{ id: 'drv2', name: 'Nina Shah', costSetupComplete: false }],
+})
+assert.equal(unfinishedDriverLedger.fleetDrivers[0].costSetupComplete, false)
 
 assert.equal(
   sameOriginRequest({
