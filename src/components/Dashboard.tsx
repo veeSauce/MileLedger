@@ -193,22 +193,24 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
                   : ''}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <LanguagePicker />
-            {role === 'fleet_owner' && (
-              <button
-                type="button"
-                className="rounded-lg border border-[#35506d] px-3 py-2"
-                disabled={!selectedDriver}
-                aria-label={t('dash.costParametersAria')}
-                onClick={() => {
-                  setHistoryOpen(false)
-                  setCostParametersOpen(true)
-                }}
-              >
-                {t('dash.costParameters')}
-              </button>
-            )}
+          <div className="dash-banner-actions">
+            <div className="dash-banner-lang-cluster">
+              {role === 'fleet_owner' && (
+                <button
+                  type="button"
+                  className="cost-parameters-btn"
+                  disabled={!selectedDriver}
+                  aria-label={t('dash.costParametersAria')}
+                  onClick={() => {
+                    setHistoryOpen(false)
+                    setCostParametersOpen(true)
+                  }}
+                >
+                  {t('dash.costParameters')}
+                </button>
+              )}
+              <LanguagePicker />
+            </div>
             <button
               type="button"
               className="history-pane"
