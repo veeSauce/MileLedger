@@ -716,21 +716,42 @@ textarea {
   text-decoration: none;
 }
 
+.store-qr-card:hover .store-badge {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 16px rgba(15, 28, 46, 0.2);
+}
+
+.store-qr-card:focus-visible {
+  outline: none;
+}
+
+.store-qr-card:focus-visible .store-badge {
+  outline: 2px solid #d4920b;
+  outline-offset: 3px;
+}
+
 .store-badge {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.38rem;
-  width: min(100%, 10.4rem);
-  min-height: 2.28rem;
-  padding: 0.28rem 0.58rem 0.3rem 0.48rem;
-  border: 1px solid #2a2a2a;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #1c1c1c 0%, #0a0a0a 100%);
-  color: #fff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 6px 14px rgba(15, 28, 46, 0.16);
+  justify-content: flex-start;
+  gap: 0.46rem;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  height: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0.2rem 0.72rem 0.22rem 0.52rem;
+  border: 1.25px solid #a6a6a6;
+  border-radius: 8px;
+  background: #000000;
+  color: #ffffff;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "Nirmala UI",
+    "Noto Sans Gurmukhi", "Noto Sans", sans-serif;
+  box-shadow: none;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .store-badge-logo {
@@ -739,13 +760,13 @@ textarea {
 }
 
 .store-badge-logo-apple {
-  width: 1.12rem;
-  height: 1.12rem;
+  width: 1.28rem;
+  height: 1.52rem;
 }
 
 .store-badge-logo-play {
-  width: 1.18rem;
-  height: 1.18rem;
+  width: 1.38rem;
+  height: 1.5rem;
 }
 
 .store-badge-copy {
@@ -757,19 +778,30 @@ textarea {
 }
 
 .store-badge-kicker {
-  font-size: 0.5rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.56rem;
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  color: #ffffff;
   white-space: nowrap;
 }
 
+.store-badge-kicker-play {
+  font-size: 0.5rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
 .store-badge-name {
-  margin-top: 0.12rem;
-  font-size: 0.86rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  margin-top: 0.08rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   white-space: nowrap;
+}
+
+.store-badge-play .store-badge-name {
+  letter-spacing: 0;
 }
 
 .store-qr-svg {
@@ -788,26 +820,32 @@ textarea {
 @media (max-width: 420px) {
   .store-badge {
     width: 100%;
+    max-width: 100%;
     gap: 0.28rem;
-    padding: 0.26rem 0.42rem 0.28rem 0.38rem;
+    padding: 0.2rem 0.4rem 0.2rem 0.36rem;
   }
 
   .store-badge-logo-apple {
-    width: 1rem;
-    height: 1rem;
+    width: 1.12rem;
+    height: 1.34rem;
   }
 
   .store-badge-logo-play {
-    width: 1.06rem;
-    height: 1.06rem;
+    width: 1.2rem;
+    height: 1.32rem;
   }
 
   .store-badge-kicker {
-    font-size: 0.46rem;
+    font-size: 0.44rem;
+  }
+
+  .store-badge-kicker-play {
+    font-size: 0.4rem;
+    letter-spacing: 0.08em;
   }
 
   .store-badge-name {
-    font-size: 0.78rem;
+    font-size: 0.84rem;
   }
 
   .store-qr-card {
