@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource/barlow-condensed/600.css";
 @import "@fontsource/barlow-condensed/700.css";
+@import "@fontsource/barlow-condensed/800.css";
 @import "@fontsource/source-sans-3/400.css";
 @import "@fontsource/source-sans-3/600.css";
 @import "@fontsource/source-sans-3/700.css";
@@ -197,7 +198,7 @@ textarea {
   z-index: 2;
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 0.85rem;
   width: 100%;
   background: #0f1c2e;
@@ -1125,9 +1126,9 @@ textarea {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.history-pane {
+.banner-summary {
   display: grid;
-  grid-template-columns: auto auto auto;
+  grid-template-columns: auto auto;
   align-items: center;
   gap: 0.85rem;
   border: 1px solid #35506d;
@@ -1136,16 +1137,9 @@ textarea {
   padding: 0.45rem 0.8rem;
   color: #f6f1e7;
   text-align: left;
-  cursor: pointer;
 }
 
-.history-pane-label {
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  letter-spacing: 0.04em;
-}
-
-.history-pane-kicker {
+.banner-summary-kicker {
   display: block;
   color: #d8c7a4;
   font-size: 0.68rem;
@@ -1153,11 +1147,25 @@ textarea {
   text-transform: uppercase;
 }
 
-.history-pane-value {
+.banner-summary-value {
   display: block;
   font-size: 0.95rem;
   font-weight: 700;
   line-height: 1.15;
+}
+
+.history-btn {
+  border: 1px solid #35506d;
+  border-radius: 0.7rem;
+  background: #17304d;
+  padding: 0.5rem 0.9rem;
+  color: #f6f1e7;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.history-btn:hover {
+  border-color: #d8c7a4;
 }
 
 .history-drawer-backdrop {
@@ -1211,14 +1219,9 @@ textarea {
 }
 
 @media (max-width: 720px) {
-  .history-pane {
-    grid-template-columns: auto auto;
+  .banner-summary {
     gap: 0.45rem 0.7rem;
     padding: 0.4rem 0.6rem;
-  }
-
-  .history-pane-label {
-    grid-column: 1 / -1;
   }
 }
 
@@ -1356,7 +1359,7 @@ textarea {
 .app-banner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 0.85rem;
   width: 100%;
   padding: 0.85rem 1.25rem 0.72rem;
@@ -1385,6 +1388,74 @@ textarea {
   font-weight: 700;
   letter-spacing: 0.01em;
   line-height: 1;
+}
+
+.banner-brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.banner-brand-copy {
+  min-width: 0;
+}
+
+.banner-brand-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.dash-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.cost-banner-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.15rem;
+  border: 1px solid #f97316;
+  border-radius: 999px;
+  background: #f97316;
+  color: #0f1c2e;
+  padding: 0.4rem 1.05rem;
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow:
+    0 1px 3px rgba(15, 28, 46, 0.28),
+    0 0 0 2px rgba(249, 115, 22, 0.42);
+  cursor: pointer;
+}
+
+.cost-banner-btn:hover:not(:disabled) {
+  border-color: #ea580c;
+  background: #ea580c;
+  box-shadow:
+    0 2px 6px rgba(15, 28, 46, 0.32),
+    0 0 0 2px rgba(234, 88, 12, 0.5);
+}
+
+.cost-banner-btn:focus-visible {
+  outline: 2px solid #fff8ea;
+  outline-offset: 2px;
+}
+
+.cost-banner-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .lang-picker {
@@ -1440,6 +1511,21 @@ textarea {
     min-width: 6.2rem;
     max-width: 7.6rem;
     font-size: 0.82rem;
+  }
+
+  .banner-brand-row {
+    gap: 0.5rem;
+  }
+
+  .cost-banner-btn {
+    min-height: 2rem;
+    padding: 0.34rem 0.85rem;
+    font-size: 1.02rem;
+    letter-spacing: 0.06em;
+  }
+
+  .history-btn {
+    padding: 0.42rem 0.75rem;
   }
 }
 

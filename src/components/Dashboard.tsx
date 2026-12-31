@@ -174,31 +174,33 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
     void pushAccountLedger(user, role)
   }
 
-  const historyLabel =
-    role === 'fleet_owner' && selectedDriver ? t('dash.historyFor', { name: selectedDriver.name }) : t('dash.history')
   const fleetReady = role !== 'fleet_owner' || Boolean(selectedDriver)
 
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 border-b border-[#e4d8c4] bg-[#0f1c2e] text-[#f6f1e7]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="display text-3xl leading-none">ToraMile</p>
-            <p className="text-sm text-[#d8c7a4]">
-              {user.displayName}
-              {user.demo
-                ? t('dash.demoAccess')
-                : access?.accessExpiresAt
-                  ? t('dash.accessThrough', { date: formatAccessDate(access.accessExpiresAt) })
-                  : ''}
-            </p>
+        <div className="dash-banner mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div className="banner-brand">
+            <div className="banner-brand-copy">
+              <div className="banner-brand-row">
+                <p className="display text-3xl leading-none">ToraMile</p>
+                <LanguagePicker />
+              </div>
+              <p className="text-sm text-[#d8c7a4]">
+                {user.displayName}
+                {user.demo
+                  ? t('dash.demoAccess')
+                  : access?.accessExpiresAt
+                    ? t('dash.accessThrough', { date: formatAccessDate(access.accessExpiresAt) })
+                    : ''}
+              </p>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <LanguagePicker />
+          <div className="dash-banner-actions">
             {role === 'fleet_owner' && (
               <button
                 type="button"
-                className="rounded-lg border border-[#35506d] px-3 py-2"
+                className="cost-banner-btn"
                 disabled={!selectedDriver}
                 aria-label={t('dash.costParametersAria')}
                 onClick={() => {
@@ -209,11 +211,8 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
                 {t('dash.costParameters')}
               </button>
             )}
-            <button
-              type="button"
-              className="history-pane"
-              aria-haspopup="dialog"
-              aria-expanded={historyOpen}
+            <div
+              className="banner-summary"
               aria-label={
                 role === 'fleet_owner'
                   ? t('dash.fleetBannerAria', {
@@ -222,17 +221,24 @@ export function Dashboard({ user, role, access, onLogout }: DashboardProps) {
                     })
                   : undefined
               }
+            >
+              <span>
+                <span className="banner-summary-kicker">{t('dash.totalMiles')}</span>
+                <span className="banner-summary-value">{miles(bannerSummary.miles)}</span>
+              </span>
+              <span>
+                <span className="banner-summary-kicker">{role === 'fleet_owner' ? t('dash.totalNetIncome') : t('dash.totalIncome')}</span>
+                <span className="banner-summary-value net-figure">{money(bannerSummary.net)}</span>
+              </span>
+            </div>
+            <button
+              type="button"
+              className="history-btn"
+              aria-haspopup="dialog"
+              aria-expanded={historyOpen}
               onClick={() => setHistoryOpen(true)}
             >
-              <span className="history-pane-label">{historyLabel}</span>
-              <span>
-                <span className="history-pane-kicker">{t('dash.totalMiles')}</span>
-                <span className="history-pane-value">{miles(bannerSummary.miles)}</span>
-              </span>
-              <span>
-                <span className="history-pane-kicker">{role === 'fleet_owner' ? t('dash.totalNetIncome') : t('dash.totalIncome')}</span>
-                <span className="history-pane-value net-figure">{money(bannerSummary.net)}</span>
-              </span>
+              {t('dash.history')}
             </button>
             <p className="role-badge">{roleLabel(role)}</p>
             <button type="button" className="rounded-lg border border-[#35506d] px-3 py-2" onClick={onLogout}>
