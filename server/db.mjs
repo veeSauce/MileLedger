@@ -8,6 +8,18 @@ import { postgresConnectionConfig, postgresPoolConfig } from './pgConfig.mjs'
 const cache = globalThis
 const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations')
 
+export const SCAN_CACHE_SQL = `
+create table if not exists scan_cache (
+  file_hash text not null,
+  document_kind text not null default '',
+  payload_json jsonb not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  primary key (file_hash, document_kind)
+);
+create index if not exists scan_cache_expires_at_idx on scan_cache (expires_at);
+`
+
 async function migrationFiles() {
   return (await readdir(migrationsDir).catch(() => [])).filter((file) => file.endsWith('.sql')).sort()
 }
@@ -25,6 +37,7 @@ async function startLocal() {
         await tx.query('insert into schema_migrations (name) values ($1)', [file])
       })
     }
+    await db.exec(SCAN_CACHE_SQL)
     return db
   } catch (error) {
     await db.close().catch(() => undefined)
@@ -41,6 +54,7 @@ async function applyMigrations(query, exec) {
     await exec(migration)
     await query('insert into schema_migrations (name) values ($1)', [file])
   }
+  await query(SCAN_CACHE_SQL)
 }
 
 function migrationConnectionString(databaseUrl) {
